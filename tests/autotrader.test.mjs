@@ -555,3 +555,22 @@ test('a sitting-out account opens nothing but still closes what it holds', async
   assert.equal(entryBlocker({ sitOut: true }, { symbol: 'BTC' }, 0, 99), 'sitout');
   assert.match(blockerText('sitout', {}, 0), /no new trades/);
 });
+
+test('the live brake stops new trades once the current rules have lost money over 30 trades, and a rule change lifts it', async () => {
+  const { liveBrake, rulesSig, DEFAULT_CONFIG } = await import('../js/lib/autotrader.js');
+  const cfg = { ...DEFAULT_CONFIG, interval: '5m', strategy: 'custom' };
+  const sig = rulesSig(cfg);
+  const trade = (pnl, extra = {}) => ({ symbol: 'BTC', pnl, sig, ...extra });
+  const losing = Array.from({ length: 40 }, (_, i) => trade(i % 4 === 0 ? 3 : -2)); // 10 wins of 3, 30 losses of 2
+  const b = liveBrake({ interval: '5m', closed: losing }, cfg);
+  assert.ok(b, 'brakes');
+  assert.equal(b.why, 'live-loss');
+  assert.ok(b.pf < 1 && b.net < 0);
+  assert.equal(liveBrake({ interval: '5m', closed: losing.slice(0, 29) }, cfg), null, 'not before 30 trades');
+  const winning = Array.from({ length: 40 }, (_, i) => trade(i % 2 ? 4 : -2));
+  assert.equal(liveBrake({ interval: '5m', closed: winning }, cfg), null, 'a winning record trades on');
+  assert.equal(liveBrake({ interval: '5m', closed: losing }, { ...cfg, interval: '1d' }), null, 'a new chart starts a fresh record');
+  assert.equal(liveBrake({ interval: '5m', closed: losing.map((t) => ({ ...t, manual: true })) }, cfg), null, 'trades made by hand do not count');
+  const untagged = losing.map(({ sig: _s, ...t }) => t);
+  assert.ok(liveBrake({ interval: '5m', closed: untagged }, cfg), 'older untagged trades count on the same chart');
+});

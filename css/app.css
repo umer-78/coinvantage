@@ -731,7 +731,9 @@ body { background: transparent; font-size: 14px; line-height: 1.5; letter-spacin
 html.webgl #world { opacity: 1; }
 /* behind a page of panels the world steps back, so it never competes with what is read:
    every page but the Markets headline, and Markets once its headline has scrolled away */
-html.webgl.world-rest #world { opacity: 0.3; }
+html.webgl.world-rest #world { opacity: 0.14; }
+/* a tinted card (inline surface-2) still sits on the dense glass, so the world never shows through its text */
+.card[style*="--surface-2"] { background: linear-gradient(var(--surface-2), var(--surface-2)), var(--glass) !important; }
 .page-head h1, .page-head p { text-shadow: 0 2px 18px rgba(7, 7, 8, 0.9); }
 /* small text straight on the world, not on a panel (a page's status line), gets a dark halo so the bright gold never washes it out */
 html.webgl #view :is(p, .fine, .muted, small, label):not(:is(.card, .advice-card, .plan-card, .modal, .banner, .hero, .page-head) *) { color: var(--text-2); text-shadow: 0 0 3px #070708, 0 0 7px #070708, 0 0 14px rgba(7, 7, 8, 0.9); }

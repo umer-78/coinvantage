@@ -391,6 +391,33 @@ export function profitGuard(cfg, interval = cfg?.interval) {
   return { trades: false, why: 'lost', chart: interval, net: row ? row.net : null, worst: row ? row.worst : null, up, periods, best: bestOk };
 }
 
+/**
+ * A brake on the account's own record, whatever the rules: once 30 trades made
+ * with the current rules have closed and they lost money together (profit factor
+ * under 1 over the last 60), the AI opens no new trades and keeps managing what
+ * is open. Changing the rules or the chart starts a fresh record, which lifts it.
+ */
+export const LIVE_BRAKE = { minTrades: 30, window: 60 };
+const SIG_KEYS = ['interval', 'strategy', 'entryMode', 'atrStop', 'rMultiple', 'entryScore', 'exitScore', 'trendFilter', 'marketFilter', 'momentumConfirm', 'signalExitBars', 'trailAtr', 'minAdx', 'maxEntryRsi', 'breakEvenAtR'];
+export function rulesSig(cfg) {
+  return SIG_KEYS.map((k) => `${cfg?.[k] ?? ''}`).join('|');
+}
+export function liveBrake(state, cfg) {
+  if (!state?.closed?.length) return null;
+  const sig = rulesSig(cfg), sameChart = (state.interval || cfg.interval) === cfg.interval;
+  // trades from before positions carried their rules count when the account is on the same chart
+  const mine = state.closed.filter((t) => !t.manual && !t.real && (t.sig ? t.sig === sig : sameChart));
+  if (mine.length < LIVE_BRAKE.minTrades) return null;
+  const recent = mine.slice(-LIVE_BRAKE.window);
+  const won = recent.reduce((a, t) => a + Math.max(0, t.pnl || 0), 0), lost = recent.reduce((a, t) => a + Math.max(0, -(t.pnl || 0)), 0);
+  const net = won - lost, pf = lost > 0 ? won / lost : Infinity;
+  return net < 0 && pf < 1 ? { why: 'live-loss', trades: recent.length, net: round(net, 2), pf: round(pf, 2) } : null;
+}
+export function liveBrakeText(b) {
+  if (!b) return '';
+  return `The AI stopped opening trades: its last ${b.trades} trades with these rules lost ${Math.abs(b.net).toFixed(2)} together (profit factor ${b.pf}, under 1 means it lost more than it won). Open positions are still managed. Change the rules, or use the best tested setup, to start a fresh record.`;
+}
+
 /** The guard's decision in one sentence. */
 export function profitGuardText(g) {
   if (!g || g.trades) return '';
@@ -969,7 +996,7 @@ function stepBar(state, cfg, s, i, score) {
     tp: cfg.trailAtr ? null : px(entry + cfg.rMultiple * riskPerUnit),
     qty: round(qty, 10), notional: round(notional, 2),
     openedAt: c.t, openScore: score, entryBar: cfg.entryMode === 'trend' || !cfg.entryMode ? cfg.entryScore : null, entryMode: cfg.entryMode || 'trend',
-    movedToBreakEven: false, feePaid: round(fee, 4),
+    movedToBreakEven: false, feePaid: round(fee, 4), sig: rulesSig(cfg),
     // What the market looked like at entry, so the self-review can learn from the log.
     riskCash: round(qty * riskPerUnit, 2),
     ctx: {

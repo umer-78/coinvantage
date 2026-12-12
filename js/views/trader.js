@@ -1,5 +1,6 @@
 // The automatic AI trader, running on simulated money.
 import { markets, getCandles, isStable, isTestedSource, findCoin, INTERVAL_MS, knownVenue, findVenue } from '../api/market.js';
+import { liveBrake, liveBrakeText } from '../lib/autotrader.js';
 import { newState, rescaleAccount, stats, equity, closeManual, recordRealTrade, DEFAULT_CONFIG, PULLBACK_RSI, CHART_TESTED, rulesForChart, rulesInWords, PER_COIN_RULES, CUSTOM_DEFAULT, TRADER_CHARTS, MAX_COINS, TESTED_COINS, bestTestedChart, earningsByChart, settingsWarnings, backtestSettings, expectedYield, PAPER_NOTICE, DEMO_NOTICE, REAL_NOTICE, logCheck, VOL_SCALE } from '../lib/autotrader.js';
 import { reviewTrades, activeLessons, diagnose, MIN_TRADES } from '../lib/tradelearn.js';
 import { configFrom, ownRulesOn as ownRulesFor, runConfig, heldOffList, backfillNeeds, checkAccount, reviewStep } from '../lib/traderrun.js';
@@ -893,6 +894,8 @@ export async function render(el) {
   // in one coin then lost money with no reminder of why it might.
   function settingsCard() {
     const w = settingsWarnings({ ...cfg, interval: state?.interval || cfg.interval });
+    const brake = liveBrake(state, cfg);
+    if (brake) w.unshift(liveBrakeText(brake));
     if (!w.length) return '';
     return `<div class="card" style="border-color:var(--warn);margin-bottom:14px" id="settingsWarn">
       <p style="margin:0"><b>Your settings are not the tested ones, so the tested result does not apply to this account.</b></p>
