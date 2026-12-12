@@ -110,7 +110,7 @@ export async function render(el, [symParam]) {
             <span class="fine" id="drawHint">Tap two points on the chart to place a trend line.</span>
           </div>
           <div class="chart-box" id="chart"></div>
-          <p class="fine" style="margin:6px 4px 0">Scroll or pinch to zoom · drag to pan · double-click to reset. Gold fan = the forecast's price range: the inner band held half of the outcomes in testing, the outer one 8 in 10.</p>
+          <p class="fine" style="margin:6px 4px 0">Scroll or pinch to zoom · drag to pan · double-click to reset. Gold fan = the forecast's price range: the inner band held half of the outcomes in testing, the outer one 8 in 10; the dotted line is its middle.</p>
         </div>
         <div class="card" id="summaryCard" hidden></div>
       </div>
@@ -1181,7 +1181,7 @@ export async function render(el, [symParam]) {
       const band50 = [{ x: last.t, lo: last.c, hi: last.c }, ...fc.path.map((p) => ({ x: p.t, lo: p.p25, hi: p.p75 }))];
       lc.set([
         { name: 'Price', color: cssVar('--text'), data: hist.map((c) => ({ x: c.t, y: c.c })), width: 1.8 },
-        ...(fc.leanRemoved ? [] : [{ name: 'AI median forecast', color: accent, dash: true, data: [{ x: last.t, y: last.c }, ...fc.path.map((p) => ({ x: p.t, y: p.p50 }))], width: 2.2 }]),
+        { name: fc.leanRemoved ? 'Middle of the range (no direction claimed)' : 'AI median forecast', color: accent, dash: true, data: [{ x: last.t, y: last.c }, ...fc.path.map((p) => ({ x: p.t, y: p.p50 }))], width: fc.leanRemoved ? 1.6 : 2.2 },
       ], { bands: [{ color: accent, alpha: 0.1, data: bandPts }, { color: accent, alpha: 0.2, data: band50 }], divider: last.t, dividerLabel: 'now' });
       drawTimingChart(body);
       return;

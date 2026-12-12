@@ -592,11 +592,12 @@ export class CandleChart {
       }
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-      if (!this.projMeta.leanRemoved) {
-        ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x0, y(p0)); shown.forEach((p, k) => ctx.lineTo(this.xOf(n + k), y(p.p50))); ctx.stroke();
-        ctx.setLineDash([]); ctx.lineWidth = 1;
-      }
+      // the middle line: the median path when the forecast has a measured lean, otherwise the
+      // centre of the range drawn quieter (no direction is claimed, but the range still has a middle)
+      const centred = this.projMeta.leanRemoved;
+      ctx.setLineDash(centred ? [2, 4] : [5, 4]); ctx.lineWidth = centred ? 1.5 : 2; ctx.globalAlpha = centred ? 0.8 : 1;
+      ctx.beginPath(); ctx.moveTo(x0, y(p0)); shown.forEach((p, k) => ctx.lineTo(this.xOf(n + k), y(p.p50))); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineWidth = 1; ctx.globalAlpha = 1;
     }
 
     // markers
@@ -782,7 +783,7 @@ export class CandleChart {
     if (idx >= n && this.projection) {
       const p = this.projection[idx - n];
       this.legend.innerHTML = this.projMeta.leanRemoved
-        ? `<b class="acc">AI range</b> <span>${timeLabel(p.t, 0, true)}</span> <span>80% <b>${fmtPrice(p.p10)} – ${fmtPrice(p.p90)}</b></span> <span>50% ${fmtPrice(p.p25)} – ${fmtPrice(p.p75)}</span>`
+        ? `<b class="acc">AI range</b> <span>${timeLabel(p.t, 0, true)}</span> <span>Middle <b>${fmtPrice(p.p50)}</b></span> <span>80% ${fmtPrice(p.p10)} – ${fmtPrice(p.p90)}</span> <span>50% ${fmtPrice(p.p25)} – ${fmtPrice(p.p75)}</span>`
         : `<b class="acc">AI forecast</b> <span>${timeLabel(p.t, 0, true)}</span> <span>Median <b>${fmtPrice(p.p50)}</b></span> <span>Likely ${fmtPrice(p.p25)} – ${fmtPrice(p.p75)}</span>`;
       return;
     }

@@ -209,7 +209,7 @@ function page(p) {
   html = swap(html, /<!-- ld:start -->[\s\S]*?<!-- ld:end -->/, `<!-- ld:start -->\n${ld.map((x) => `  <script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n')}\n  <!-- ld:end -->`, 'structured data');
   const links = p.coin
     ? `<a class="btn primary" href="${p.route}">Open the live ${esc(p.coin)} chart</a> <a class="btn" href="#/trader">AI trading simulator</a> <a class="btn" href="#/learn">How it is tested</a>`
-    : `<a class="btn primary" href="${p.route}">Open the live ${esc(p.h1.charAt(0).toLowerCase() + p.h1.slice(1))}</a>${p.route === '#/learn' ? '' : ' <a class="btn" href="#/learn">How it is tested</a>'}`;
+    : `<a class="btn primary" href="${p.route}">Open the live ${esc((p.h1.charAt(0).toLowerCase() + p.h1.slice(1)).replace(/^live\s+/, ''))}</a>${p.route === '#/learn' ? '' : ' <a class="btn" href="#/learn">How it is tested</a>'}`;
   const n = (t) => `\n          ${t}`;
   const more = p.more ? n(`<ul class="facts" aria-label="At a glance">${[['What it does', p.more.does], ['What it measures', p.more.measures], ['What it does not do', p.more.not], ['Limitations', p.more.limits]].map(([k, v]) => `<li><b>${k}</b><p>${esc(v)}</p></li>`).join('')}</ul>`) : '';
   const sections = (p.sections || []).map((x, i) => {
