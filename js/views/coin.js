@@ -110,7 +110,7 @@ export async function render(el, [symParam]) {
             <span class="fine" id="drawHint">Tap two points on the chart to place a trend line.</span>
           </div>
           <div class="chart-box" id="chart"></div>
-          <p class="fine" style="margin:6px 4px 0">Scroll or pinch to zoom · drag to pan · double-click to reset. Gold fan = the forecast's price range: the inner band held half of the outcomes in testing, the outer one 8 in 10; the dotted line is its middle.</p>
+          <p class="fine" style="margin:6px 4px 0">Scroll or pinch to zoom, drag to pan, double-click to reset. The shaded fan is the AI forecast: the inner band held half of the real outcomes in testing, the outer one 8 in 10, and the bright line runs through its middle (dashed when no direction was measured).</p>
         </div>
         <div class="card" id="summaryCard" hidden></div>
       </div>
@@ -826,9 +826,16 @@ export async function render(el, [symParam]) {
     // the summary reads the forecast, so redraw the signal card now it exists
     if (st.signal?.ok && !st.disposed && iv === st.interval) updateSignal();
     if (!fc.ok) { $('#fcCard', el).innerHTML = `<h3>AI forecast</h3><p class="muted">${esc(fc.reason)}</p>`; return; }
-    chart.setProjection(st.fcView.path, { leanRemoved: Boolean(st.fcView.leanRemoved), seed: `${coin.symbol}:${iv}:${st.candles[st.candles.length - 1]?.t}` });
+    chart.setProjection(st.fcView.path, { leanRemoved: Boolean(st.fcView.leanRemoved), held80: held80(), seed: `${coin.symbol}:${iv}:${st.candles[st.candles.length - 1]?.t}` });
     drawForecastCard(st.fcView);
     if (st.tab === 'forecast' || st.tab === 'patterns') drawTab();
+  }
+
+  // The tested share of outcomes inside the 80% range on this chart, written on the graph itself.
+  function held80() {
+    const x = (st.fcView || st.forecast)?.leanRemoved && FORECAST_TESTED.centred[st.interval];
+    const v = typeof x?.band80 === 'number' ? x.band80 : TESTED_ACCURACY.band80?.[st.interval];
+    return typeof v === 'number' ? v : null;
   }
 
   // Measured share of real outcomes that landed inside a forecast range: this

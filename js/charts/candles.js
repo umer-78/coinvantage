@@ -447,6 +447,7 @@ export class CandleChart {
       up: css('--up') || '#16c784', down: css('--down') || '#ea3943', ink: css('--text') || '#e6e9ef',
       ema20: css('--series-1') || '#3987e5', ema50: css('--series-2') || '#d95926', ema200: css('--series-7') || '#9085e9',
       accent: css('--accent') || '#f0b90b', accentInk: css('--accent-ink') || '#1a1305', band: css('--band') || 'rgba(57,135,229,.12)',
+      forecast: css('--forecast') || '#ffffff',
     };
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.fillStyle = col.bg; ctx.fillRect(0, 0, this.w, this.h);
@@ -595,9 +596,22 @@ export class CandleChart {
       // the middle line: the median path when the forecast has a measured lean, otherwise the
       // centre of the range drawn quieter (no direction is claimed, but the range still has a middle)
       const centred = this.projMeta.leanRemoved;
-      ctx.setLineDash(centred ? [2, 4] : [5, 4]); ctx.lineWidth = centred ? 1.5 : 2; ctx.globalAlpha = centred ? 0.8 : 1;
+      ctx.strokeStyle = col.forecast; ctx.lineWidth = 2; ctx.setLineDash(centred ? [6, 4] : []);
       ctx.beginPath(); ctx.moveTo(x0, y(p0)); shown.forEach((p, k) => ctx.lineTo(this.xOf(n + k), y(p.p50))); ctx.stroke();
-      ctx.setLineDash([]); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+      ctx.setLineDash([]); ctx.lineWidth = 1;
+      // where the forecast ends: a marker and, in words, what the range has done in tests
+      if (this.projReveal >= 1) {
+        const end = shown[shown.length - 1], ex = this.xOf(n + shown.length - 1), ey = y(end.p50);
+        ctx.fillStyle = col.forecast; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, Math.PI * 2); ctx.fill();
+        const held = this.projMeta.held80;
+        const note = typeof held === 'number' ? `80% range held ${held}% in tests` : '80% range';
+        ctx.font = '600 11px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        const tw = ctx.measureText(note).width, top = Math.max(14, y(end.p90) - 6);
+        const nx = Math.min(this.plotW - 4, ex + 2);
+        ctx.fillStyle = col.bg; ctx.globalAlpha = 0.82; ctx.fillRect(nx - tw - 8, top - 15, tw + 10, 17); ctx.globalAlpha = 1;
+        ctx.fillStyle = col.forecast; ctx.fillText(note, nx - 3, top);
+        ctx.textBaseline = 'middle';
+      }
     }
 
     // markers
@@ -635,10 +649,13 @@ export class CandleChart {
         ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(this.plotW, yy); ctx.stroke();
         ctx.setLineDash([]); ctx.globalAlpha = 1;
         if (lv.label) {
-          ctx.font = '600 10px system-ui'; ctx.fillStyle = lv.color || col.text; ctx.textAlign = 'left';
-          ctx.fillText(lv.label, 6, yy - 4);
+          // a dark backing keeps the name readable where it crosses candles
+          ctx.font = '600 10px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          const tw = ctx.measureText(lv.label).width;
+          ctx.fillStyle = col.bg; ctx.globalAlpha = 0.78; ctx.fillRect(3, yy - 15, tw + 8, 13); ctx.globalAlpha = 1;
+          ctx.fillStyle = lv.color || col.text; ctx.fillText(lv.label, 7, yy - 5);
         }
-        if (!crowded) tags.push({ y: yy, text: fmtPrice(lv.price), color: lv.color || col.text });
+        if (!crowded) tags.push({ y: yy, text: fmtPrice(lv.price), color: lv.color || col.text, rank: 1 });
       }
     }
 
@@ -648,15 +665,20 @@ export class CandleChart {
     // the 80% range at the forecast's end, on the axis
     if (proj && this.projReveal >= 1) {
       const end = proj[proj.length - 1];
-      for (const key of ['p90', 'p10']) if (Number.isFinite(end[key])) tags.push({ y: y(end[key]), text: fmtPrice(end[key]), color: col.accent, ink: col.accentInk });
+      for (const key of ['p90', 'p10']) if (Number.isFinite(end[key])) tags.push({ y: y(end[key]), text: fmtPrice(end[key]), color: col.accent, ink: col.accentInk, rank: 2 });
+      if (Number.isFinite(end.p50) && !this.projMeta.leanRemoved) tags.push({ y: y(end.p50), text: fmtPrice(end.p50), color: col.forecast, ink: col.bg, rank: 2 });
     }
-    tags.push({ y: y(lastC.c), text: fmtPrice(lastC.c), color: lastC.c >= lastC.o ? col.up : col.down, solid: true });
-    const lastTagY = y(lastC.c);
-    const shownTags = tags.filter((tg) => tg.y >= 0 && tg.y <= main.h && (tg.solid || Math.abs(tg.y - lastTagY) >= 18));
+    tags.push({ y: y(lastC.c), text: fmtPrice(lastC.c), color: lastC.c >= lastC.o ? col.up : col.down, solid: true, rank: 3 });
+    const shownTags = layoutTags(tags.filter((tg) => tg.y >= 0 && tg.y <= main.h), main.h);
     // grid prices first, leaving out any a tag would half-cover
     ctx.fillStyle = col.text; ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     for (const t of ticks) if (!shownTags.some((tg) => Math.abs(tg.y - y(t)) < 15)) ctx.fillText(fmtPrice(t), this.plotW + 6, y(t));
     for (const tg of shownTags) {
+      // a tag moved off its line to stay readable keeps a short lead back to it
+      if (Math.abs(tg.at - tg.y) > 1) {
+        ctx.strokeStyle = tg.color; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.moveTo(this.plotW - 6, Math.round(tg.at) + 0.5); ctx.lineTo(this.plotW + 1, tg.y); ctx.stroke();
+      }
       ctx.fillStyle = tg.color; ctx.fillRect(this.plotW + 1, tg.y - 9, L.axisW - 2, 18);
       ctx.fillStyle = tg.ink || '#fff'; ctx.font = '600 11px system-ui'; ctx.fillText(tg.text, this.plotW + 5, tg.y);
     }
@@ -824,4 +846,28 @@ function timeLabel(t, spanMs, full = false) {
   if (spanMs >= 864e5) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   if (d.getHours() === 0 && d.getMinutes() === 0) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+/** Axis price tags never sit on top of each other: the live price stays on its
+ *  line, the rest step away from it at least one tag's height apart, and a
+ *  level pushed far from its own line is dropped rather than shown misleadingly.
+ *  Each tag keeps `at`, its true height, for the lead drawn back to the line. */
+export function layoutTags(tags, height, gap = 19, maxShift = 40) {
+  const list = tags.map((t) => ({ ...t, at: t.y })).sort((a, b) => a.y - b.y);
+  if (!list.length) return list;
+  let anchor = list.findIndex((t) => t.solid);
+  if (anchor < 0) anchor = 0;
+  const keep = new Set([list[anchor]]);
+  for (const dir of [-1, 1]) {
+    let prev = list[anchor];
+    for (let i = anchor + dir; i >= 0 && i < list.length; i += dir) {
+      const t = list[i];
+      t.y = dir < 0 ? Math.min(t.at, prev.y - gap) : Math.max(t.at, prev.y + gap);
+      const off = t.y < gap / 2 || t.y > height - gap / 2;
+      const far = Math.abs(t.y - t.at) > maxShift && (t.rank || 0) < 2;
+      if (off || far) { t.y = t.at; continue; }
+      keep.add(t); prev = t;
+    }
+  }
+  return list.filter((t) => keep.has(t));
 }
