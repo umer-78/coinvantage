@@ -9,10 +9,10 @@ export const title = 'Markets';
 export async function render(el) {
   el.innerHTML = `
     <header class="hero">
-      <p class="eyebrow">Live markets <span class="rule" aria-hidden="true"></span> ${esc(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-      <h1>Crypto prices <em>today</em></h1>
+      <h1>Crypto prices today</h1>
+      <p class="when">Live from 10 exchanges, ${esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p>
       <p class="lede" id="mkSummary">Live prices, market caps and 7-day trends for the top 250 coins.</p>
-      <p class="key-hint">Behind the prices: Bitcoin's last 72 hours as a 3D candle chart, its newest candle moving with the live price, and the largest coins as tokens. The bigger the token, the bigger the market cap; its rim is jade for a rise in the last 24 hours, coral for a fall. Point at a token to name it; click to open its chart.</p>
+      <p class="key-hint">Above: the market wheel. Each pocket is one of the largest coins, emerald if it rose in the last 24 hours and ruby if it fell, brighter for a bigger move; the ball settles in the day's biggest riser. Behind it, Bitcoin's last 72 hours as a 3D candle chart, its newest candle moving with the live price. Point at a pocket to name its coin; click to open its chart.</p>
     </header>
     <div class="global-strip" id="globalStrip">${Array.from({ length: 5 }, () => `<div class="card">${skeleton(2, 16)}</div>`).join('')}</div>
     <div class="grid g4" style="margin-bottom:14px">

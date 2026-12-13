@@ -168,7 +168,7 @@ async function route(opts) {
 document.querySelector('.skip-link')?.addEventListener('click', (e) => { e.preventDefault(); $('#view').focus(); });
 
 // ---------------------------------------------------------------- theme
-// One theme, the portfolio's: obsidian, ivory and champagne gold (css/app.css).
+// One theme, CoinVantage's own (css/app.css): a midnight dial, platinum to act, sapphire for the AI.
 // A theme saved by an older version is ignored.
 function applyTheme() {
   document.documentElement.dataset.theme = 'dark';
@@ -457,7 +457,7 @@ getAppSettings().then((s) => {
 // ---------------------------------------------------------------- 3D world
 // The world behind every page (js/world/), as on the portfolio. It is fetched
 // once the first page is drawn, so it never holds the prices up; without WebGL,
-// or if three.js cannot load, the page keeps its still gold-on-obsidian background.
+// or if three.js cannot load, the page keeps its plain midnight background.
 function startWorld() {
   const go = () => import('./world/world.js').then((m) => m.startWorld()).catch((e) => {
     console.warn('3D world', e);
@@ -536,7 +536,7 @@ setTimeout(() => {
 // `version.txt` is rewritten by the deploy script, fetched with no-store so the
 // check itself can never be answered from cache, and the reload is guarded by a
 // session flag so a bad deploy cannot put the page in a refresh loop.
-export const BUILD = "20261213-151517";
+export const BUILD = "20261213-152826";
 
 // A build stamp is exactly what the deploy script writes: 20260916-130124.
 // Anything else — an HTML error page, a proxy notice, an offline fallback — is

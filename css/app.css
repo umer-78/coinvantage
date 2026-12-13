@@ -1,34 +1,42 @@
 /* ============================================================ tokens */
-/* The portfolio's design (umer-78.github.io): one dark theme of obsidian,
-   ivory and champagne gold, glass panels over a live 3D world (js/world/),
-   Cormorant Garamond for display type and Manrope for everything read at
-   length. Gains and losses keep their own colours, as gems: jade and coral. */
-@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond.woff2') format('woff2'); font-weight: 300 500; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-italic.woff2') format('woff2'); font-weight: 300 500; font-style: italic; font-display: swap; }
-@font-face { font-family: 'Manrope'; src: url('../fonts/manrope.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; }
+/* Midnight: CoinVantage's own look, taken from fine watchmaking. A midnight
+   dial (deep blue-black panels), polished platinum for what you act on,
+   sapphire for the AI (forecasts, signals, the assistant), and the market's
+   own two colours as gems: emerald for a rise, ruby for a fall. One typeface,
+   Archivo; its width axis sets prices and headings wide, like an engraved
+   bezel, and everything read at length at normal width. */
+@font-face { font-family: 'Archivo'; src: url('../fonts/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap; }
 :root {
   color-scheme: dark;
-  --bg: #070708;
-  /* glass over the world; the solid steps are what charts and inputs sit on */
-  --glass: rgba(11, 10, 9, 0.95); --glass-strong: rgba(10, 9, 9, 0.96);
-  --surface: #0f0e0c; --surface-2: rgba(255, 246, 225, 0.045); --surface-3: rgba(255, 246, 225, 0.09);
-  --line: rgba(214, 180, 108, 0.16); --line-strong: rgba(214, 180, 108, 0.4); --line-soft: rgba(214, 180, 108, 0.09);
+  --bg: #05070E;
+  /* panels are solid: the 3D world stays behind them, never through them */
+  --glass: #0B1020; --glass-strong: #0D1326;
+  --surface: #0B1020; --surface-2: rgba(190, 205, 255, 0.045); --surface-3: rgba(190, 205, 255, 0.085);
+  --raised: #131A33;
+  --line: #1D2643; --line-strong: #31406B; --line-soft: #151C35;
   --border: var(--line); --border-strong: var(--line-strong);
-  --ivory: #f2ece1; --text: #e6dfd2; --text-2: #cfc6b7; --text-muted: #a39b8d; --faint: #6f685e;
-  --gold: #d6b46c; --gold-hi: #f1dcaa; --gold-lo: #9c7a3c;
-  --gold-grad: linear-gradient(120deg, #f6e7c1 0%, #d6b46c 34%, #a8843f 58%, #ecd398 100%);
-  --accent: var(--gold); --accent-text: #e3c584; --accent-ink: #0d0a06; --accent-soft: rgba(214, 180, 108, 0.13);
-  --up: #5fd3a5; --down: #f2877b; --warn: #f0a35e; --up-soft: rgba(95, 211, 165, 0.12); --down-soft: rgba(242, 135, 123, 0.12);
-  /* a gem per series: sapphire, amber, jade, gold, rose quartz, peridot, amethyst, ruby */
-  --series-1: #7fb0e6; --series-2: #e8995a; --series-3: #4fcf9c; --series-4: #d6b46c; --series-5: #dc8fb8; --series-6: #93d16f; --series-7: #a99cf0; --series-8: #ef8a8a;
-  --chart-bg: #0c0b0a; --chart-grid: rgba(214, 180, 108, 0.08); --band: rgba(127, 176, 230, 0.09); --tm-flat: #3a352d;
-  --radius: 18px; --radius-sm: 12px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow: 0 1px 0 rgba(255, 240, 210, 0.03) inset, 0 24px 60px -32px rgba(0, 0, 0, 0.95);
-  --shadow-lg: 0 1px 0 rgba(255, 240, 210, 0.04) inset, 0 30px 80px -30px rgba(0, 0, 0, 1);
-  --serif: 'Cormorant Garamond', 'Cormorant', Garamond, 'Times New Roman', serif;
-  --sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ivory: #F3F5FA; --text: #EEF1F8; --text-2: #B8C2D9; --text-muted: #8B96B4; --faint: #8792AF;
+  /* platinum: what you act on; sapphire: the AI speaking */
+  --platinum: #DDE2EC; --platinum-hi: #F6F8FC; --platinum-lo: #9AA3B8;
+  --platinum-grad: linear-gradient(180deg, #F6F8FC 0%, #DDE2EC 48%, #B9C1D2 100%);
+  --sapphire: #6B95FF; --sapphire-hi: #9DB8FF; --sapphire-lo: #2F5FE0; --sapphire-ink: #040A1E;
+  /* older names used across the pages point at the new ones */
+  --gold: var(--sapphire); --gold-hi: var(--sapphire-hi); --gold-lo: var(--sapphire-lo);
+  --gold-grad: var(--platinum-grad);
+  --accent: var(--sapphire); --accent-text: #9DB8FF; --accent-ink: var(--sapphire-ink); --accent-soft: rgba(107, 149, 255, 0.14);
+  --forecast: #C9D8FF;
+  --up: #22D3A0; --down: #FF5C7A; --warn: #FFB547; --up-soft: rgba(34, 211, 160, 0.12); --down-soft: rgba(255, 92, 122, 0.12);
+  --series-1: #6B95FF; --series-2: #FF9F5A; --series-3: #22D3A0; --series-4: #F2D06B; --series-5: #FF8CC6; --series-6: #9BE36E; --series-7: #B49CFF; --series-8: #FF5C7A;
+  --chart-bg: #080C19; --chart-grid: rgba(150, 170, 230, 0.075); --band: rgba(107, 149, 255, 0.09); --tm-flat: #202A4C;
+  --radius: 14px; --radius-sm: 10px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  --shadow-lg: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 18px 48px -28px rgba(0, 0, 0, 0.9);
+  --display: 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --serif: var(--display);
+  --sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font: var(--sans);
+  --wide: 114%; --wider: 122%;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -717,220 +725,209 @@ body { background: transparent; }
   .cmp-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ============================================================ portfolio design
-   The look of umer-78.github.io, carried through the app: a live 3D world
-   behind glass (js/world/), serif display type, gold hairlines and pill
-   controls. This layer only restyles; every page keeps its layout. */
-html { background: radial-gradient(ellipse 70% 45% at 50% -8%, rgba(214, 180, 108, 0.12), transparent 60%), radial-gradient(ellipse 60% 40% at 85% 108%, rgba(214, 180, 108, 0.07), transparent 60%), var(--bg); }
-body { background: transparent; font-size: 14px; line-height: 1.5; letter-spacing: 0.005em; }
-::selection { background: rgba(214, 180, 108, 0.35); color: var(--ivory); }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* ============================================================ Midnight layer
+   The app's own design over the base layout above: solid midnight panels with
+   a polished top edge, Archivo set wide for what is displayed, platinum for
+   actions, sapphire only where the AI speaks. This layer only restyles;
+   every page keeps its layout. */
+html { background: var(--bg); }
+body { background: transparent; font-size: 14px; line-height: 1.5; font-weight: 420; letter-spacing: 0; }
+::selection { background: rgba(107, 149, 255, 0.35); color: var(--ivory); }
+:focus-visible { outline: 2px solid var(--sapphire-hi); outline-offset: 2px; }
 
-/* the world behind every page, and the film grain over it */
-#world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; opacity: 0; transition: opacity 1.4s var(--ease); pointer-events: none; }
+/* the world behind every page; behind panels it steps right back */
+#world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none; }
 html.webgl #world { opacity: 1; }
-/* behind a page of panels the world steps back, so it never competes with what is read:
-   every page but the Markets headline, and Markets once its headline has scrolled away */
-html.webgl.world-rest #world { opacity: 0.14; }
-/* a tinted card (inline surface-2) still sits on the dense glass, so the world never shows through its text */
+html.webgl.world-rest #world { opacity: 0.12; }
 .card[style*="--surface-2"] { background: linear-gradient(var(--surface-2), var(--surface-2)), var(--glass) !important; }
-.page-head h1, .page-head p { text-shadow: 0 2px 18px rgba(7, 7, 8, 0.9); }
-/* small text straight on the world, not on a panel (a page's status line), gets a dark halo so the bright gold never washes it out */
-html.webgl #view :is(p, .fine, .muted, small, label):not(:is(.card, .advice-card, .plan-card, .modal, .banner, .hero, .page-head) *) { color: var(--text-2); text-shadow: 0 0 3px #070708, 0 0 7px #070708, 0 0 14px rgba(7, 7, 8, 0.9); }
-.grain { position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: 0.045; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.page-head h1, .page-head p { text-shadow: 0 2px 16px rgba(5, 7, 14, 0.95); }
+html.webgl #view :is(p, .fine, .muted, small, label):not(:is(.card, .advice-card, .plan-card, .modal, .banner, .hero, .page-head) *) { color: var(--text-2); text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 14px rgba(5, 7, 14, 0.9); }
+.grain { display: none; }
 .app { position: relative; z-index: 1; }
 
-/* type: the serif for what is displayed, the sans for what is read */
-h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; color: var(--ivory); letter-spacing: -0.005em; }
-h1 { font-size: 40px; font-weight: 300; line-height: 1.02; letter-spacing: -0.015em; }
-h2 { font-size: 28px; line-height: 1.1; }
-h3 { font-size: 21px; line-height: 1.15; font-weight: 500; }
-h4 { font-size: 17px; font-weight: 500; }
-h1 em, h2 em, .display em { font-style: italic; font-weight: 300; background: var(--gold-grad); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 4.5s ease-in-out 1 both; padding-right: 0.06em; }
-@keyframes sheen { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-.kicker, .eyebrow { margin: 0; font: 600 10.5px/1.2 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); }
-.eyebrow { display: flex; align-items: center; gap: 14px; }
-.eyebrow .rule { width: 46px; height: 1px; background: var(--line-strong); }
-/* the serif's figures are old-style by default; numbers here read better level */
-.stat .v, .coin-head .price, .plan .v, .prob-ring .c b, .plan-card .amt, .verdict .big, .hist-verdict .dir, .gauge .g-val, .stat-num { font-family: var(--serif); font-variant-numeric: lining-nums tabular-nums; }
-.stat .v { font-size: 27px; font-weight: 400; line-height: 1.1; color: var(--ivory); letter-spacing: 0; }
-.stat .k, .plan .k, .mtf .k, .prob-ring .c small { font: 600 10.5px/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
-.coin-head .price { font-size: 46px; font-weight: 300; letter-spacing: -0.01em; color: var(--ivory); }
-.plan .v { font-size: 20px; font-weight: 500; }
-.prob-ring .c b { font-size: 34px; font-weight: 400; }
-.plan-card .amt { font-size: 44px; font-weight: 300; }
-.verdict .big, .hist-verdict .dir { font-size: 30px; font-weight: 400; }
-.gauge .g-val { font-size: 40px; font-weight: 400; }
-.page-head { margin-bottom: 22px; }
+/* type: one family; width says what is displayed and what is read */
+h1, h2, h3, h4 { font-family: var(--display); font-stretch: var(--wide); color: var(--ivory); letter-spacing: -0.012em; }
+h1 { font-size: 36px; font-weight: 650; line-height: 1.04; letter-spacing: -0.02em; }
+h2 { font-size: 24px; font-weight: 620; line-height: 1.12; }
+h3 { font-size: 17px; font-weight: 600; line-height: 1.2; letter-spacing: -0.005em; }
+h4 { font-size: 15px; font-weight: 600; }
+h1 em, h2 em, .display em { font-style: normal; color: inherit; }
+.kicker, .eyebrow { margin: 0; font: 500 13px/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.eyebrow { display: flex; align-items: center; gap: 10px; }
+.eyebrow .rule { display: none; }
+/* figures: wide, level and in columns, like an engraved bezel */
+.stat .v, .coin-head .price, .plan .v, .prob-ring .c b, .plan-card .amt, .verdict .big, .hist-verdict .dir, .gauge .g-val, .stat-num, .fc-range .v { font-family: var(--display); font-stretch: var(--wider); font-variant-numeric: lining-nums tabular-nums; }
+.stat .v { font-size: 24px; font-weight: 620; line-height: 1.1; color: var(--ivory); letter-spacing: -0.01em; }
+.stat .k, .plan .k, .mtf .k, .prob-ring .c small { font: 500 12.5px/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.coin-head .price { font-size: 44px; font-weight: 650; letter-spacing: -0.025em; color: var(--ivory); }
+.plan .v { font-size: 19px; font-weight: 620; }
+.prob-ring .c b { font-size: 30px; font-weight: 650; }
+.plan-card .amt { font-size: 40px; font-weight: 650; }
+.verdict .big, .hist-verdict .dir { font-size: 26px; font-weight: 650; }
+.gauge .g-val { font-size: 36px; font-weight: 650; }
+.num, td, .mono { font-variant-numeric: tabular-nums; }
+.page-head { margin-bottom: 20px; }
 .page-head p { color: var(--text-2); max-width: 72ch; }
 .fine { color: var(--text-muted); }
 
-/* glass panels with a gold hairline */
+/* panels: solid midnight with a polished top edge */
 .card, .advice-card, .plan-card, .modal, .chat-panel, .toast, .search-results, .lc-tip {
-  background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0) 120px), var(--glass);
+  border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-/* Only the few fixed panels blur what is behind them. A blur on every card had
-   to be redrawn for each card on every scroll step (about three times the
-   frame time, measured); the cards get a denser glass instead. */
-.modal, .chat-panel, .toast, .search-results, .lc-tip { backdrop-filter: blur(16px) saturate(1.25); -webkit-backdrop-filter: blur(16px) saturate(1.25); }
+.modal, .chat-panel, .toast, .search-results, .lc-tip { background: var(--glass-strong); box-shadow: var(--shadow-lg); }
 .card { padding: 18px; }
-.modal, .chat-panel, .search-results, .lc-tip { background: var(--glass-strong); }
-.modal { border-color: var(--line-strong); border-radius: 22px; box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 1); }
-.modal-bg { background: rgba(4, 4, 5, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-#view > .card:hover, .grid > .card:hover { box-shadow: var(--shadow-lg); border-color: var(--line-strong); }
-.advice-card:hover, .plan-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-lg); }
-.plan-card.hero { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 30px 80px -30px rgba(214, 180, 108, 0.35); }
-.card-h h3 { font-size: 21px; }
-/* the boxes inside a panel: a faint ivory wash, not another slab */
-.verdict, .plan > div, .mtf > div, .combined, .timing-box, .signal-meter, .learning-box, .ensemble3, .summary, .hist-verdict, .analog-row, .match-list > div, .season-grid > div, .news-mini a, .sheet-item, .risk-item, .draw-tools { background: var(--surface-2); border-color: var(--line-soft); }
+.modal { border-color: var(--line-strong); border-radius: 16px; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.95); }
+.modal-bg { background: rgba(3, 5, 12, 0.68); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#view > .card:hover, .grid > .card:hover { border-color: var(--line-strong); }
+.advice-card:hover, .plan-card:hover { border-color: var(--line-strong); }
+.plan-card.hero { border-color: var(--platinum-lo); box-shadow: 0 0 0 1px var(--platinum-lo); }
+.card-h h3 { font-size: 17px; }
+.verdict, .plan > div, .mtf > div, .combined, .timing-box, .signal-meter, .learning-box, .ensemble3, .summary, .hist-verdict, .analog-row, .match-list > div, .season-grid > div, .news-mini a, .sheet-item, .risk-item, .draw-tools { background: var(--surface-2); border-color: var(--line-soft); border-radius: var(--radius-sm); }
 
-/* the frame: a glass rail, a glass bar and a ticker on hairlines */
-.sidebar { background: rgba(9, 8, 8, 0.62); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-right: 1px solid var(--line); }
-.brand { font-weight: 500; }
-.brand-name { font: 500 23px/1 var(--serif); letter-spacing: 0.03em; color: var(--ivory); }
-.brand svg { filter: drop-shadow(0 4px 14px rgba(214, 180, 108, 0.35)); }
-.brand:hover svg { filter: drop-shadow(0 6px 18px rgba(214, 180, 108, 0.5)); }
-.brand:hover .brand-name { color: var(--gold-hi); }
-.nav a { color: var(--text-muted); font-weight: 600; font-size: 13.5px; border-radius: 12px; letter-spacing: 0.01em; }
+/* the frame */
+.sidebar { background: var(--bg); border-right: 1px solid var(--line); }
+.brand { font-weight: 600; }
+.brand-name { font-family: var(--display); font-stretch: var(--wider); font-weight: 680; font-size: 19px; line-height: 1; letter-spacing: -0.02em; color: var(--ivory); }
+.brand:hover .brand-name { color: var(--platinum-hi); }
+.nav a { position: relative; color: var(--text-muted); font-weight: 520; font-size: 13.5px; border-radius: 9px; letter-spacing: 0; }
 .nav a:hover { background: var(--surface-2); color: var(--ivory); }
-.nav a.on { background: linear-gradient(90deg, rgba(214, 180, 108, 0.16), rgba(214, 180, 108, 0.02)); color: var(--ivory); }
-.nav a.on .ico { color: var(--gold); }
-.nav a.on::before { background: var(--gold-grad); }
-.nav .badge { background: var(--gold-grad); color: var(--accent-ink); }
+.nav a.on { background: var(--raised); color: var(--ivory); font-weight: 600; }
+.nav a.on .ico { color: var(--platinum); }
+.nav a.on::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--platinum-grad); }
+.nav .badge { background: var(--sapphire); color: var(--sapphire-ink); }
 .side-foot .fine { color: var(--faint); }
-.topbar { background: rgba(7, 7, 8, 0.6); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); border-bottom: 1px solid var(--line); }
-.ticker { border-bottom: 1px solid var(--line-soft); background: rgba(7, 7, 8, 0.7); }
-.ticker b { color: var(--ivory); letter-spacing: 0.04em; }
-.search { border-radius: 999px; background: rgba(255, 246, 225, 0.04); border: 1px solid var(--line); padding: 0 16px; }
-.search:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(214, 180, 108, 0.14); }
-.search-results { border-radius: 16px; top: 48px; }
-.search-results a:hover, .search-results a.on { background: rgba(214, 180, 108, 0.1); }
-.icon-btn, .mini-sel { border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 246, 225, 0.04); color: var(--text-2); }
-.icon-btn:hover, .mini-sel:hover { border-color: var(--gold); color: var(--gold-hi); background: rgba(255, 246, 225, 0.04); }
+.topbar { background: rgba(5, 7, 14, 0.88); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid var(--line); }
+.ticker { border-bottom: 1px solid var(--line-soft); background: rgba(5, 7, 14, 0.92); }
+.ticker b { color: var(--ivory); font-weight: 650; letter-spacing: 0.01em; }
+.search { border-radius: 10px; background: var(--surface); border: 1px solid var(--line); padding: 0 14px; }
+.search:focus-within { border-color: var(--sapphire); box-shadow: 0 0 0 3px rgba(107, 149, 255, 0.16); }
+.search-results { border-radius: 12px; top: 46px; }
+.search-results a:hover, .search-results a.on { background: var(--raised); }
+.icon-btn, .mini-sel { border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); }
+.icon-btn:hover, .mini-sel:hover { border-color: var(--line-strong); color: var(--ivory); background: var(--raised); }
 .mini-sel { padding: 0 12px; }
-.mini-sel option { background: #0f0e0c; color: var(--text); }
-.foot { border-top: 1px solid var(--line-soft); color: var(--faint); background: rgba(7, 7, 8, 0.72); }
+.mini-sel option { background: var(--surface); color: var(--text); }
+.foot { border-top: 1px solid var(--line-soft); color: var(--faint); background: var(--bg); }
 .foot-links a { color: var(--text-muted); }
-.foot-links a:hover { color: var(--gold-hi); }
-.banner { border-radius: 14px; background: linear-gradient(rgba(214, 180, 108, 0.1), rgba(214, 180, 108, 0.1)), rgba(9, 8, 8, 0.84); border: 1px solid var(--line-strong); }
+.foot-links a:hover { color: var(--platinum-hi); }
+.banner { border-radius: 12px; background: var(--raised); border: 1px solid var(--line-strong); }
 
-/* controls: pills, as in the portfolio */
-.btn { border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(7, 7, 8, 0.25); color: var(--ivory); font-weight: 600; letter-spacing: 0.02em; padding: 0 18px; transition: transform 0.4s var(--ease), border-color 0.3s, color 0.3s, background-position 0.8s var(--ease), box-shadow 0.4s, background-color 0.3s; }
-.btn:hover { border-color: var(--gold); color: var(--gold-hi); background: rgba(214, 180, 108, 0.06); }
-.btn.sm { border-radius: 999px; padding: 0 13px; }
+/* controls: platinum to act, sapphire when the AI answers */
+.btn { border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ivory); font-weight: 600; letter-spacing: 0; padding: 0 16px; transition: border-color 0.2s, color 0.2s, background-color 0.2s, transform 0.2s var(--ease); }
+.btn:hover { border-color: var(--text-muted); background: var(--raised); color: var(--ivory); }
+.btn:active { transform: translateY(1px); }
+.btn.sm { border-radius: 8px; padding: 0 12px; }
 .btn.ghost { border-color: var(--line); background: transparent; }
-.btn.ghost:hover { background: rgba(214, 180, 108, 0.06); }
-.btn.primary { color: var(--accent-ink); background: var(--gold-grad); background-size: 220% 100%; border-color: transparent; box-shadow: 0 10px 30px -12px rgba(214, 180, 108, 0.55); font-weight: 700; }
-.btn.primary:hover { color: var(--accent-ink); background-position: 100% 0; transform: translateY(-1px); box-shadow: 0 16px 40px -14px rgba(214, 180, 108, 0.75); filter: none; }
-input.inp, select.inp, textarea.inp { border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 246, 225, 0.04); color: var(--text); }
-select.inp option { background: #0f0e0c; color: var(--text); }
-.inp:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(214, 180, 108, 0.14); }
-.seg { border-radius: 999px; background: rgba(255, 246, 225, 0.035); border: 1px solid var(--line); padding: 3px; }
-.seg button { border-radius: 999px; padding: 5px 12px; color: var(--text-muted); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.primary { color: #0A0F1E; background: var(--platinum-grad); border-color: #C9D0DE; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 22px -12px rgba(221, 226, 236, 0.45); font-weight: 680; }
+.btn.primary:hover { color: #0A0F1E; background: var(--platinum-hi); border-color: var(--platinum-hi); transform: none; filter: none; }
+#askAi, .btn.primary.ai { color: var(--sapphire-ink); background: var(--sapphire); border-color: var(--sapphire); box-shadow: 0 8px 24px -12px rgba(107, 149, 255, 0.7); }
+#askAi:hover, .btn.primary.ai:hover { background: var(--sapphire-hi); border-color: var(--sapphire-hi); color: var(--sapphire-ink); }
+input.inp, select.inp, textarea.inp { border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+select.inp option { background: var(--surface); color: var(--text); }
+.inp:focus { border-color: var(--sapphire); box-shadow: 0 0 0 3px rgba(107, 149, 255, 0.16); }
+.seg { border-radius: 10px; background: var(--bg); border: 1px solid var(--line); padding: 3px; }
+.seg button { border-radius: 7px; padding: 5px 11px; color: var(--text-muted); font-weight: 560; }
 .seg button:hover { color: var(--ivory); }
-.seg button.on { background: rgba(214, 180, 108, 0.16); color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgba(214, 180, 108, 0.45); }
+.seg button.on { background: var(--raised); color: var(--ivory); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .tabs { border-bottom: 1px solid var(--line); }
-.tabs button { color: var(--text-muted); }
+.tabs button { color: var(--text-muted); font-weight: 560; }
 .tabs button:hover { color: var(--ivory); }
-.tabs button.on { color: var(--ivory); border-color: var(--gold); }
-.chip { border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 246, 225, 0.03); color: var(--text-2); }
-.chip.up { background: var(--up-soft); color: var(--up); border-color: rgba(95, 211, 165, 0.28); }
-.chip.down { background: var(--down-soft); color: var(--down); border-color: rgba(242, 135, 123, 0.28); }
-.chip.warn { background: rgba(240, 163, 94, 0.1); color: var(--warn); border-color: rgba(240, 163, 94, 0.3); }
-.toggle { border-radius: 999px; border-color: var(--line); }
-.toggle.on { background: rgba(214, 180, 108, 0.12); color: var(--ivory); border-color: var(--line-strong); }
-.star.on { color: var(--gold); } .star.on svg { fill: var(--gold); }
-.meter { background: rgba(255, 246, 225, 0.07); }
-.meter > i { background: var(--gold-grad); }
-.spinner { border-color: var(--line); border-top-color: var(--gold); }
-.skel { background: linear-gradient(90deg, rgba(255, 246, 225, 0.035), rgba(214, 180, 108, 0.1), rgba(255, 246, 225, 0.035)); background-size: 200% 100%; }
+.tabs button.on { color: var(--ivory); border-color: var(--platinum); }
+.chip { border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); }
+.chip.up { background: var(--up-soft); color: var(--up); border-color: rgba(34, 211, 160, 0.3); }
+.chip.down { background: var(--down-soft); color: var(--down); border-color: rgba(255, 92, 122, 0.3); }
+.chip.warn { background: rgba(255, 181, 71, 0.1); color: var(--warn); border-color: rgba(255, 181, 71, 0.32); }
+.toggle { border-radius: 8px; border-color: var(--line); }
+.toggle.on { background: var(--raised); color: var(--ivory); border-color: var(--line-strong); }
+.star.on { color: var(--warn); } .star.on svg { fill: var(--warn); }
+.meter { background: rgba(190, 205, 255, 0.08); }
+.meter > i { background: var(--sapphire); }
+.spinner { border-color: var(--line); border-top-color: var(--sapphire); }
+.skel { background: linear-gradient(90deg, rgba(190, 205, 255, 0.04), rgba(190, 205, 255, 0.09), rgba(190, 205, 255, 0.04)); background-size: 200% 100%; }
 
-/* tables: hairlines, and the portfolio's gold sweep under the row you point at */
-.tbl th { background: transparent; color: var(--text-muted); font-size: 11.5px; letter-spacing: 0.04em; border-bottom: 1px solid var(--line); }
+/* tables */
+.tbl th { background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 560; letter-spacing: 0; border-bottom: 1px solid var(--line); }
 .tbl td { border-bottom: 1px solid var(--line-soft); }
-.tbl tbody tr:hover, .tbl tbody tr:hover td { background: linear-gradient(90deg, rgba(214, 180, 108, 0.08), transparent 75%); }
-.tbl .coin-cell b { color: var(--ivory); }
-.logo { background: rgba(255, 246, 225, 0.08); }
-.logo-fb { color: var(--gold-hi); font-family: var(--serif); font-weight: 500; border: 1px solid var(--line); background: rgba(214, 180, 108, 0.08); }
+.tbl tbody tr:hover, .tbl tbody tr:hover td { background: var(--raised); }
+.tbl .coin-cell b { color: var(--ivory); font-weight: 620; }
+.logo { background: rgba(190, 205, 255, 0.08); }
+.logo-fb { color: var(--platinum); font-family: var(--display); font-weight: 650; border: 1px solid var(--line); background: var(--surface-2); }
 .hl-list a { border-bottom-color: var(--line-soft); }
 .news-item { border-bottom-color: var(--line-soft); }
-.treemap { border-radius: 14px; }
+.treemap { border-radius: 10px; }
 
-/* the assistant and the quick chat */
-.msg.user { background: var(--gold-grad); color: var(--accent-ink); }
-.msg.bot { background: var(--surface-2); border: 1px solid var(--line-soft); }
-.chat-fab { background: var(--gold-grad); background-size: 220% 100%; color: var(--accent-ink); font-family: var(--sans); box-shadow: 0 14px 40px -12px rgba(214, 180, 108, 0.6); }
-.chat-send { background: var(--gold-grad); color: var(--accent-ink); border-radius: 999px; }
-.chat-input-wrapper input { border-radius: 999px; border-color: var(--line); background: rgba(255, 246, 225, 0.04); }
-.chat-close { border-radius: 999px; border-color: var(--line); }
-.chat-message .avatar { background: rgba(214, 180, 108, 0.14); color: var(--gold-hi); }
-.quick-btn { border-color: var(--line); background: rgba(255, 246, 225, 0.04); }
-.skip-link { background: var(--gold-grad); color: var(--accent-ink); border-radius: 999px; }
-.toast.info { border-left-color: var(--gold); }
-#accountBtn .avatar, .avatar { background: var(--gold-grad); color: var(--accent-ink); }
-.advice-card .rank { background: var(--gold-grad); color: var(--accent-ink); font-family: var(--serif); }
+/* the assistant speaks in sapphire */
+.msg.user { background: var(--raised); color: var(--ivory); border: 1px solid var(--line-strong); }
+.msg.bot { background: var(--surface-2); border: 1px solid var(--line-soft); border-left: 2px solid var(--sapphire); }
+.chat-fab { background: var(--sapphire); color: var(--sapphire-ink); font-family: var(--sans); font-weight: 680; box-shadow: 0 12px 32px -14px rgba(107, 149, 255, 0.75); }
+.chat-send { background: var(--sapphire); color: var(--sapphire-ink); border-radius: 10px; }
+.chat-input-wrapper input { border-radius: 10px; border-color: var(--line); background: var(--surface); }
+.chat-close { border-radius: 10px; border-color: var(--line); }
+.chat-message .avatar { background: var(--accent-soft); color: var(--sapphire-hi); }
+.quick-btn { border-color: var(--line); background: var(--surface); }
+.skip-link { background: var(--platinum-grad); color: #0A0F1E; border-radius: 10px; }
+.toast.info { border-left-color: var(--sapphire); }
+#accountBtn .avatar, .avatar { background: var(--platinum-grad); color: #0A0F1E; }
+.advice-card .rank { background: var(--platinum-grad); color: #0A0F1E; font-family: var(--display); font-stretch: var(--wider); }
 .session-chip { border-radius: 999px; border-color: var(--line); }
 
-/* the markets page opens on the world: a hero with room to see the ring */
-.hero { position: relative; isolation: isolate; display: grid; gap: 14px; align-content: end; min-height: clamp(380px, 64vh, 680px); padding: 8px 2px 26px; margin-bottom: 8px; }
-/* the words stay legible over the world: a soft shade behind them, nothing on the ring above */
-.hero::before { content: ''; position: absolute; z-index: -1; left: -60px; right: -10%; bottom: -30px; height: 78%; pointer-events: none; background: radial-gradient(ellipse 62% 78% at 22% 78%, rgba(7, 7, 8, 0.82), rgba(7, 7, 8, 0.5) 48%, transparent 78%); }
+/* Markets opens on the world: the wheel above, the words below it */
+.hero { position: relative; isolation: isolate; display: grid; gap: 12px; align-content: end; min-height: clamp(440px, 76vh, 800px); padding: 8px 2px 26px; margin-bottom: 8px; }
+.hero::before { content: ''; position: absolute; z-index: -1; left: -60px; right: 0; bottom: -30px; height: 66%; pointer-events: none; background: radial-gradient(ellipse 60% 80% at 20% 84%, rgba(5, 7, 14, 0.92), rgba(5, 7, 14, 0.55) 50%, transparent 78%); }
 html:not(.webgl) .hero::before { display: none; }
-.hero h1 { font-size: clamp(48px, 7.4vw, 104px); line-height: 0.9; font-weight: 300; }
-.hero h1 em { display: inline-block; }
+.hero h1 { font-size: clamp(40px, 4.7vw, 70px); line-height: 0.95; font-weight: 700; font-stretch: var(--wider); letter-spacing: -0.035em; }
+.hero .when { margin: 0; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .hero .lede { margin: 0; max-width: 46ch; font-size: 16px; color: var(--text); }
-.hero .key-hint { margin: 0; max-width: 46ch; font-size: 12.5px; color: var(--text-muted); }
+.hero .key-hint { margin: 0; max-width: 54ch; font-size: 12.5px; color: var(--text-muted); }
 html:not(.webgl) .hero { min-height: 0; padding-top: 6px; }
 html:not(.webgl) .hero .key-hint { display: none; }
-.world-tip { position: fixed; left: 0; top: 0; z-index: 35; display: grid; gap: 2px; min-width: 11rem; padding: 11px 15px 12px; border: 1px solid var(--line-strong); border-top: 2px solid var(--gem, var(--gold)); border-radius: 12px; background: rgba(8, 8, 9, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: none; translate: -50% calc(-100% - 10px); text-align: center; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.9); }
+.world-tip { position: fixed; left: 0; top: 0; z-index: 35; display: grid; gap: 2px; min-width: 11rem; padding: 10px 14px 11px; border: 1px solid var(--line-strong); border-top: 2px solid var(--gem, var(--platinum)); border-radius: 10px; background: rgba(11, 16, 32, 0.96); pointer-events: none; translate: -50% calc(-100% - 10px); text-align: center; box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.9); }
 .world-tip[hidden] { display: none; }
-.world-tip .t-sym { font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gem, var(--gold)); }
-.world-tip .t-name { font: 400 22px/1.1 var(--serif); color: var(--ivory); }
+.world-tip .t-sym { font-size: 12px; font-weight: 600; color: var(--gem, var(--platinum)); }
+.world-tip .t-name { font-family: var(--display); font-stretch: var(--wide); font-weight: 640; font-size: 19px; line-height: 1.15; color: var(--ivory); }
 .world-tip .t-fig { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.world-tip .t-cta { font-size: 11px; color: var(--gold); letter-spacing: 0.08em; }
+.world-tip .t-cta { font-size: 11.5px; color: var(--platinum); }
 
 @media (max-width: 860px) {
-  h1 { font-size: 32px; }
-  h2 { font-size: 24px; }
-  .coin-head .price { font-size: 36px; }
-  .bottombar { background: rgba(9, 8, 8, 0.78); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-top: 1px solid var(--line); }
-  .bottombar .on { color: var(--gold-hi); }
-  .hero { min-height: clamp(400px, 66vh, 560px); padding-bottom: 18px; }
-  .hero::before { left: -16px; right: -16px; height: 72%; background: linear-gradient(to top, rgba(7, 7, 8, 0.88), rgba(7, 7, 8, 0.55) 55%, transparent); }
-  .hero h1 { font-size: clamp(44px, 13vw, 64px); }
+  h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+  .coin-head .price { font-size: 34px; }
+  .bottombar { background: rgba(5, 7, 14, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  .bottombar .on { color: var(--platinum-hi); }
+  .hero { min-height: clamp(440px, 70vh, 600px); padding-bottom: 18px; }
+  .hero::before { left: -16px; right: -16px; height: 62%; background: linear-gradient(to top, rgba(5, 7, 14, 0.95), rgba(5, 7, 14, 0.6) 55%, transparent); }
+  .hero h1 { font-size: clamp(38px, 11vw, 58px); }
   .hero .lede { font-size: 15px; }
 }
 @media (max-width: 480px) {
-  .stat .v { font-size: 23px; }
+  .stat .v { font-size: 21px; }
   .card { padding: 14px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .grain, h1 em, h2 em, .display em { animation: none; }
-}
-/* a figure in a narrow box gets smaller rather than breaking mid-number (after the sizes above) */
-@container (max-width: 200px) { .stat .v { font-size: 21px; } .plan .v { font-size: 16px; } }
-@container (max-width: 150px) { .stat .v { font-size: 18px; } .plan .v { font-size: 14px; } }
-.coin-head h1, .coin-head .price, .coin-head .chg { text-shadow: 0 2px 18px rgba(7, 7, 8, 0.9); }
+@container (max-width: 200px) { .stat .v { font-size: 19px; } .plan .v { font-size: 16px; } }
+@container (max-width: 150px) { .stat .v { font-size: 16px; } .plan .v { font-size: 14px; } }
+.coin-head h1, .coin-head .price, .coin-head .chg { text-shadow: 0 2px 16px rgba(5, 7, 14, 0.95); }
 
 /* the forecast card leads with the measured range: the band, and where today's price sits in it */
 .fc-range { margin: 4px 0 10px; }
-.fc-range .k { font: 600 10.5px/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
-.fc-range .v { font-size: 22px; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
-.range-bar { position: relative; height: 10px; border-radius: 999px; background: rgba(214, 180, 108, 0.08); border: 1px solid var(--line); margin: 6px 0 8px; }
-.range-bar i { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgba(214, 180, 108, 0.28); }
-.range-bar i.mid { background: rgba(214, 180, 108, 0.55); }
-.range-bar b { position: absolute; top: -4px; width: 2px; height: 16px; margin-left: -1px; background: var(--ivory, #f3ead8); box-shadow: 0 0 0 2px rgba(7, 7, 8, 0.7); }
+.fc-range .k { font: 500 12.5px/1.3 var(--sans); color: var(--text-muted); }
+.fc-range .v { font-size: 21px; font-weight: 640; margin: 4px 0 8px; }
+.range-bar { position: relative; height: 10px; border-radius: 999px; background: rgba(107, 149, 255, 0.08); border: 1px solid var(--line); margin: 6px 0 8px; }
+.range-bar i { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgba(107, 149, 255, 0.3); }
+.range-bar i.mid { background: rgba(107, 149, 255, 0.6); }
+.range-bar b { position: absolute; top: -4px; width: 2px; height: 16px; margin-left: -1px; background: var(--ivory); box-shadow: 0 0 0 2px rgba(5, 7, 14, 0.8); }
 .conditions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .fc-more > summary { cursor: pointer; padding: 6px 0; color: var(--text-muted); }
-.fc-more > summary:hover { color: var(--gold-hi, var(--accent)); }
+.fc-more > summary:hover { color: var(--sapphire-hi); }
 /* ============================================================ trust, states and access
    One set of state tokens for every notice in the app, so a warning on the
    Trading page looks like a warning on the Ask page. Each state is carried by
    an icon or a word as well as its colour. */
 :root {
   --success: var(--up); --danger: var(--down); --info: var(--series-1);
-  --success-soft: var(--up-soft); --danger-soft: var(--down-soft); --warn-soft: rgba(240, 163, 94, 0.1); --info-soft: rgba(127, 176, 230, 0.1);
+  --success-soft: var(--up-soft); --danger-soft: var(--down-soft); --warn-soft: rgba(255, 181, 71, 0.1); --info-soft: rgba(107, 149, 255, 0.1);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold-hi);
 }
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -942,11 +939,11 @@ html:not(.webgl) .hero .key-hint { display: none; }
 .callout { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font-size: 13px; line-height: 1.55; }
 .callout > b:first-child, .callout > strong:first-child { grid-column: 1 / -1; color: var(--ivory); font-weight: 700; letter-spacing: .01em; }
 .callout > :last-child { margin-bottom: 0; }
-.callout.info { border-color: rgba(127, 176, 230, 0.3); background: var(--info-soft); }
-.callout.warn { border-color: rgba(240, 163, 94, 0.32); background: var(--warn-soft); }
-.callout.danger { border-color: rgba(242, 135, 123, 0.32); background: var(--danger-soft); }
-.callout.success { border-color: rgba(95, 211, 165, 0.28); background: var(--success-soft); }
-.callout .tag { font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.callout.info { border-color: rgba(107, 149, 255, 0.3); background: var(--info-soft); }
+.callout.warn { border-color: rgba(255, 181, 71, 0.32); background: var(--warn-soft); }
+.callout.danger { border-color: rgba(255, 92, 122, 0.32); background: var(--danger-soft); }
+.callout.success { border-color: rgba(34, 211, 160, 0.28); background: var(--success-soft); }
+.callout .tag { font-size: 12px; font-weight: 650; color: var(--sapphire-hi); }
 
 /* The assistant's account of each answer: who wrote it, what it rests on */
 .msg .src { flex-direction: column; gap: 3px; padding-top: 8px; border-top: 1px solid var(--line-soft); line-height: 1.5; }
@@ -956,15 +953,15 @@ html:not(.webgl) .hero .key-hint { display: none; }
 
 /* Landing pages written before the app runs (tools/build-pages.mjs) */
 .seo-intro { display: grid; gap: 14px; }
-.seo-intro h2 { font: 400 24px/1.15 var(--serif); color: var(--ivory); margin: 6px 0 2px; }
+.seo-intro h2 { font-family: var(--display); font-stretch: var(--wide); font-weight: 640; font-size: 22px; line-height: 1.15; color: var(--ivory); margin: 6px 0 2px; }
 .seo-intro .lede { font-size: 15px; color: var(--text); max-width: 72ch; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 4px 0; padding: 0; list-style: none; }
 .facts > li { padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line-soft); background: var(--surface-2); }
-.facts > li > b { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.facts > li > b { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 650; color: var(--ivory); }
 .facts > li p, .facts > li ul { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.55; }
 .facts > li ul { padding-left: 18px; }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); max-width: 78ch; }
-.steps li::marker { color: var(--gold); font-weight: 700; }
+.steps li::marker { color: var(--platinum); font-weight: 700; }
 .seo-intro section { display: grid; gap: 8px; }
 .seo-intro section p, .seo-intro section li { max-width: 78ch; }
 
@@ -984,5 +981,5 @@ html:not(.webgl) .hero .key-hint { display: none; }
 .learn-guide > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
 .learn-guide > summary::-webkit-details-marker { display: none; }
 .learn-guide > summary > span { display: grid; gap: 2px; }
-.learn-guide > summary b { font: 400 22px/1.2 var(--serif); color: var(--ivory); }
+.learn-guide > summary b { font-family: var(--display); font-stretch: var(--wide); font-weight: 640; font-size: 19px; line-height: 1.2; color: var(--ivory); }
 .learn-guide[open] > summary { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }

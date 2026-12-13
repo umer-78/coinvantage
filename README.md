@@ -17,16 +17,21 @@ computers alike.
 > Simulated and past results do not promise future returns. The site never places trades and never
 > asks for exchange API keys, private keys or seed phrases.
 
-It wears the same design as the [portfolio](https://umer-78.github.io/): obsidian,
-ivory and champagne gold, Cormorant Garamond over Manrope, glass panels on a live
-3D world. The world is the market, as a trading floor: a 3D candlestick chart of
-real hourly candles stands in an arc behind everything (Bitcoin's, or on a coin's
-page that coin's; its newest candle moves with the live price), the largest coins
-stand in front of it as tokens with their tickers on them (size = market cap, rim
-= the last 24 hours, jade for a rise, coral for a fall), and a gold coin struck
-with ₿ turns at the centre, ringed by network nodes, over a terminal grid. Point
-at a token on the Markets page to name it; click to open its chart. Each page
-looks at the floor from its own place, and a coin's page lights its token.
+It has its own design, Midnight, taken from fine watchmaking: deep midnight-blue
+panels, polished platinum for what you act on, sapphire wherever the AI speaks
+(forecasts, signals, the assistant), and the market's two colours as gems,
+emerald for a rise and ruby for a fall. One typeface, Archivo, set wide for
+prices and headings like an engraved bezel. Behind the panels runs a live 3D
+world made like a luxury watch: at its centre the market wheel, a roulette-style
+wheel whose pockets are the largest coins, each lit emerald or ruby by its last
+24 hours (brighter for a bigger move), under a sapphire crystal and a platinum
+bezel set with twelve diamonds; a ball runs the track and settles in the day's
+biggest riser. Beside it a tourbillon turns on its blued hairspring, gears in
+mesh, and behind it a 3D candlestick chart of real hourly candles (Bitcoin's, or
+on a coin's page that coin's; its newest candle moves with the live price). The
+floor is a sunburst dial with a minute track. Point at a pocket on the Markets
+page to name its coin; click to open its chart. Each page looks at the dial from
+its own place, and a coin's page lights its pocket and rests the ball in it.
 
 ## Features
 
@@ -212,7 +217,7 @@ granted by hand from the admin panel, and news/track record keep working.
 
 Edit `APP_NAME` / `TAGLINE` in `js/config.js`, the `<title>` and meta tags in `index.html`,
 the icons (`icon.svg`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`), the link-preview image `og-image.png` and the site address in the `og:` and canonical tags and the
-colours in `css/app.css` (`--gold`, `--gold-grad` and the tokens beside them).
+colours in `css/app.css` (`--platinum`, `--sapphire` and the tokens beside them).
 
 ## Project layout
 
@@ -220,8 +225,8 @@ colours in `css/app.css` (`--gold`, `--gold-grad` and the tokens beside them).
 index.html              app shell
 sw.js                   service worker (offline shell)
 manifest.webmanifest    PWA manifest, icons, shortcuts
-css/app.css             design system (the portfolio's: obsidian, ivory, gold; glass panels), responsive layout
-fonts/                  Cormorant Garamond and Manrope (SIL Open Font Licence, texts beside them)
+css/app.css             design system (Midnight: midnight panels, platinum, sapphire for the AI), responsive layout
+fonts/                  Archivo (SIL Open Font Licence, text beside it)
 js/world/               the 3D world behind every page (three.js): the market ring, what it shows (mapping.js)
 js/app.js               router, navigation, search, live ticker, currency/language, sync, alerts
 js/config.js            app name, API endpoints, AI models, currencies, backend keys
@@ -277,7 +282,7 @@ If every source is unreachable, clearly-labelled demo data is shown instead.
   that points `three` at its pinned jsDelivr build, by its SHA-256 hash. Change the map
   and update the hash in the same meta tag; `tests/world.test.mjs` fails until they match.
 - Without WebGL, or when three.js cannot load, `html` gets `no-webgl` and every page
-  keeps a still gold-on-obsidian background; nothing else depends on the world. It
+  keeps a plain midnight background; nothing else depends on the world. It
   moves on its own on the Markets page while its headline is on screen, and gently
   (24 frames a second) at the top of other pages; scrolled into a page's panels, or
   with reduced motion, it draws only for a glide or a live price (at most every five

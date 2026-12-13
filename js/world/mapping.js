@@ -5,8 +5,8 @@
 // light on its rim the last 24 hours, and how fast the data drifts up how much
 // the market moved.
 
-/** Gem colours: jade for a rise, coral for a fall, gold when it barely moved. */
-export const GEMS = { up: '#5fd3a5', down: '#f2877b', flat: '#d6b46c' };
+/** Gem colours: emerald for a rise, ruby for a fall, steel when it barely moved. */
+export const GEMS = { up: '#22D3A0', down: '#FF5C7A', flat: '#8B96B4' };
 /** Under this 24-hour move (in %) a coin reads as flat. */
 export const FLAT_PCT = 0.25;
 

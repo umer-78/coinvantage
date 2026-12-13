@@ -1,293 +1,299 @@
 /**
- * The market as a place: a trading floor built from live data (mapping.js).
+ * The market as a place, made like a fine watch from live data (mapping.js).
  *
+ * - At the centre, the market wheel: the largest coins as the pockets of a
+ *   roulette-style wheel under a sapphire crystal, each pocket lit emerald for
+ *   a rise in the last 24 hours and ruby for a fall (brighter for a bigger
+ *   move), its ticker on the plate above it. The wheel turns slowly; a ball
+ *   runs its track the other way and settles in the pocket of the day's
+ *   biggest riser (on a coin's page, in that coin's pocket). Point at a pocket
+ *   on the Markets page to name its coin; click to open its chart.
+ * - Beside the wheel, a tourbillon set into the dial: a turning cage, a balance
+ *   wheel swinging on a blued hairspring, jewels and gears in mesh.
  * - Behind everything, a 3D candlestick chart: a coin's last hours of real
- *   candles stood on an arc, jade for a candle that closed up and coral for
+ *   candles stood on an arc, emerald for a candle that closed up and ruby for
  *   one that closed down, with its average line, its last price and the
  *   chart's grid. It turns with the camera, so it always stands behind the
  *   scene, oldest candle on the left and newest on the right. Bitcoin's on
  *   most pages; on a coin's page, that coin's. The newest candle moves with
  *   the exchange's live price.
- * - In front of the chart, the largest coins as tokens with their tickers on
- *   them, in two rows behind the centre (largest in front): a token's size is
- *   its coin's market cap, the light on its rim the last 24 hours. Point at
- *   one on the Markets page to name it; click to open its chart. On a coin's
- *   page its token is lit and lifted, and the chart is that coin's.
- * - At the centre, a gold coin struck with ₿, ringed by network nodes, on a
- *   pedestal over a trading-terminal grid.
+ * - The floor is the dial: a midnight sunburst with a minute track.
  *
- * The scene builds itself the first time it is shown (candles rise left to
- * right, tokens come up from the floor), unless motion is reduced.
+ * The scene builds itself the first time it is shown, unless motion is reduced.
  */
 import * as THREE from 'three';
 import { GLOW_POINTS_FRAG } from './glsl.js';
 import { tokenSize, gemFor, ripple, breadth, viewOf, candleBars, ema, arcAngle } from './mapping.js';
 
-const ROWS = [{ r: 6.3, lift: 0 }, { r: 8.6, lift: 1.05 }]; // the tokens' two rows, front and back
-const TOKEN_SPAN = 3.3;    // radians the rows cover behind the centre (about 189°)
 const CHART_R = 13;        // the candle chart's arc
 const CHART_SPAN = 2.25;   // radians of arc the chart covers (about 129°)
 const MAX_CANDLES = 72;
-const COIN_R = 1.45;
-const COIN_Y = 2.25;
-const ATLAS_COLS = 6;      // ticker faces: a 6 × 6 atlas (36 tokens at most)
+const CHART_TOP = 6.0;     // the chart's highest price stands this high
 const INTRO_S = 2.2;
+// the wheel, in world units
+const DISC_Y = 0.42;       // the pockets' floor
+const POCKET_IN = 2.45, POCKET_OUT = 3.4, PLATE_OUT = 4.15;
+const TRACK_OUT = 5.3;     // the ball runs on a sloped track out to here
+const BEZEL_R = 5.5;
+const BALL_R = 0.15;
+const BALL_TRACK = 4.8, BALL_POCKET = 2.92;
+const SPIN_S = 8, DROP_S = 2.4, REST_S = 7;
 
 export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, money, pct }) {
   const q = quality();
   const scene = new THREE.Scene();
-  const bg = new THREE.Color('#050506');
+  const bg = new THREE.Color('#03050C');
   scene.background = bg;
-  scene.fog = new THREE.Fog(bg, 20, 56);
+  scene.fog = new THREE.Fog(bg, 22, 60);
   scene.environment = envMap;
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = 0.42;
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
   const uTime = { value: 0 };
-  const gold = new THREE.Color('#d8b46e');
-  const upColor = new THREE.Color('#5fd3a5');
-  const downColor = new THREE.Color('#f2877b');
+  const metal = new THREE.Color('#C9D3EA');     // platinum, for lines drawn in light
+  const sapphire = new THREE.Color('#6B95FF');
+  const upColor = new THREE.Color('#22D3A0');
+  const downColor = new THREE.Color('#FF5C7A');
   const UP = new THREE.Vector3(0, 1, 0);
   const m4 = new THREE.Matrix4();
-  const m4b = new THREE.Matrix4();
   const pos = new THREE.Vector3();
   const quat = new THREE.Quaternion();
   const scl = new THREE.Vector3();
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let intro = 0; // 0 → 1 while the scene builds itself
   let introStart = null;
-  let focus = null; // the token of the coin whose page is open
-  let chartYaw = 0; // the chart and the token rows turn with the camera
+  let focus = null; // the pocket of the coin whose page is open
+  let chartYaw = 0; // the chart and the tourbillon turn with the camera
 
-  // ---------------------------------------------------------------- tokens
+  // ---------------------------------------------------------------- materials
+  const platinum = new THREE.MeshPhysicalMaterial({ color: '#D9DEE8', metalness: 1, roughness: 0.24, clearcoat: 0.3, envMapIntensity: 0.95 });
+  const roseGold = new THREE.MeshPhysicalMaterial({ color: '#D99A7C', metalness: 1, roughness: 0.26, clearcoat: 0.4, envMapIntensity: 0.95 });
+  const lacquer = new THREE.MeshPhysicalMaterial({ color: '#060914', metalness: 0.15, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 });
+  const blued = new THREE.MeshPhysicalMaterial({ color: '#3B6CFF', metalness: 1, roughness: 0.22, envMapIntensity: 1.4, emissive: '#0E2C99', emissiveIntensity: 0.5 });
+  const ruby = new THREE.MeshPhysicalMaterial({ color: '#FF2D55', metalness: 0, roughness: 0.06, clearcoat: 1, emissive: '#6A0718', emissiveIntensity: 0.8 });
+  const pearl = new THREE.MeshPhysicalMaterial({ color: '#F7F8FC', metalness: 0, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.4, envMapIntensity: 1.4 });
+
+  // ---------------------------------------------------------------- the pockets: one per coin
   const caps = coins.map((c) => c.marketCap);
   let lo = Math.min(...caps), hi = Math.max(...caps);
-  // the largest coins in the front row, spread out from just beside the centre
-  const list = coins.slice(0, ATLAS_COLS * ATLAS_COLS);
-  const front = Math.ceil(list.length / 2);
-  const slots = (n) => {
-    const order = [];
-    for (let k = 0; k < n; k++) order.push(n % 2 ? (k % 2 ? -1 : 1) * Math.ceil(k / 2) : (k % 2 ? -1 : 1) * (Math.floor(k / 2) + 0.5));
-    return order.map((o) => (o / Math.max(1, n - 1)) * TOKEN_SPAN);
-  };
-  const frontSlots = slots(front), backSlots = slots(list.length - front);
-  const items = list.map((coin, i) => {
+  const items = coins.map((coin, i) => {
     const gem = gemFor(coin.change24h);
-    let seed = 0;
-    for (const ch of coin.symbol) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
-    const size = tokenSize(coin.marketCap, lo, hi, { min: 0.32, max: 0.74 });
-    const row = i < front ? 0 : 1;
     return {
-      coin, cell: i, seed: seed / 9973, row,
-      // the centre slot of an odd row sits behind the coin: start beside it
-      angle: row === 0 ? frontSlots[i] : backSlots[i - front],
-      size, sizeTo: size,
+      coin, cell: i,
+      size: tokenSize(coin.marketCap, lo, hi, { min: 0.32, max: 0.74 }), sizeTo: 0,
       color: new THREE.Color(gem.color), colorTo: new THREE.Color(gem.color),
       glow: gem.glow, glowTo: gem.glow,
       hover: 0, hoverTo: 0,
       x: 0, y: 0, z: 0,
     };
   });
+  items.forEach((it) => { it.sizeTo = it.size; });
   const N = items.length;
+  const STEP = (Math.PI * 2) / N;
+  // pocket i is centred at this angle on the wheel (x = cos, z = sin; the first at the far side)
+  const pocketAngle = (i) => i * STEP - Math.PI / 2;
 
-  // the tickers, one cell each: text in the red channel, the face's ring in the green
-  const atlasCanvas = document.createElement('canvas');
-  atlasCanvas.width = atlasCanvas.height = 1024;
-  const atlas = new THREE.CanvasTexture(atlasCanvas);
-  atlas.colorSpace = THREE.NoColorSpace;
-  atlas.anisotropy = 4;
-  function drawAtlas() {
-    const g = atlasCanvas.getContext('2d');
-    const cell = 1024 / ATLAS_COLS;
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, 1024, 1024);
-    g.globalCompositeOperation = 'lighter';
+  const wheel = new THREE.Group();
+  scene.add(wheel);
+
+  // the face of the wheel: pockets and number plates painted live, tickers set in the page's font
+  const TEX = q >= 2 ? 2048 : 1024;
+  const faceCanvas = document.createElement('canvas');
+  faceCanvas.width = faceCanvas.height = TEX;
+  const faceTex = new THREE.CanvasTexture(faceCanvas);
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  faceTex.anisotropy = 8;
+  const PX = TEX / 2 / PLATE_OUT;
+  const css = (c, k) => `rgb(${Math.round(Math.min(1, c.r * k) * 255)}, ${Math.round(Math.min(1, c.g * k) * 255)}, ${Math.round(Math.min(1, c.b * k) * 255)})`;
+  const sector = (g, c, r0, r1, a0, a1) => { g.beginPath(); g.arc(c, c, r1, a0, a1); g.arc(c, c, r0, a1, a0, true); g.closePath(); };
+  const roseCss = 'rgb(233, 177, 147)';
+  let restOn = null; // the pocket the ball rests in, lit a little
+  function drawFace() {
+    const g = faceCanvas.getContext('2d');
+    const c = TEX / 2;
+    g.clearRect(0, 0, TEX, TEX);
+    g.fillStyle = '#060914';
+    g.beginPath(); g.arc(c, c, PLATE_OUT * PX, 0, Math.PI * 2); g.fill();
+    const lin = new THREE.Color();
     items.forEach((it, i) => {
-      const cx = (i % ATLAS_COLS) * cell + cell / 2, cy = Math.floor(i / ATLAS_COLS) * cell + cell / 2, r = cell / 2;
-      g.strokeStyle = '#00ff00';
-      g.lineWidth = r * 0.05;
-      g.beginPath(); g.arc(cx, cy, r * 0.84, 0, Math.PI * 2); g.stroke();
+      const a0 = pocketAngle(i) - STEP / 2, a1 = a0 + STEP;
+      const lit = Math.max(it.hover, it === focus ? 1 : 0, it === restOn ? 0.45 : 0);
+      lin.copy(it.color);
+      // the pocket: dark at the bottom, its colour toward the rim
+      const grad = g.createRadialGradient(c, c, POCKET_IN * PX, c, c, POCKET_OUT * PX);
+      grad.addColorStop(0, css(lin, 0.14 + 0.16 * it.glow + 0.2 * lit));
+      grad.addColorStop(1, css(lin, 0.5 + 0.5 * it.glow + 0.35 * lit));
+      g.fillStyle = grad; sector(g, c, POCKET_IN * PX, POCKET_OUT * PX, a0, a1); g.fill();
+      // the number plate: a deeper tone, lacquered
+      g.fillStyle = css(lin, 0.3 + 0.36 * it.glow + 0.4 * lit);
+      sector(g, c, POCKET_OUT * PX, PLATE_OUT * PX, a0, a1); g.fill();
+      // the ticker, upright toward the rim
+      const mid = (a0 + a1) / 2, rText = ((POCKET_OUT + PLATE_OUT) / 2) * PX;
       const sym = String(it.coin.symbol).slice(0, 6);
-      const fs = r * (sym.length <= 3 ? 0.56 : sym.length === 4 ? 0.46 : 0.36);
-      g.fillStyle = '#ff0000';
-      g.font = `700 ${fs}px Manrope, system-ui, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(sym, cx, cy + fs * 0.05);
+      const room = STEP * rText * 0.84;
+      const fs = Math.min(TEX * 0.036, room / (0.66 * Math.max(3, sym.length)));
+      g.save();
+      g.translate(c + Math.cos(mid) * rText, c + Math.sin(mid) * rText);
+      g.rotate(mid + Math.PI / 2);
+      if ('fontStretch' in g) g.fontStretch = 'expanded';
+      g.font = `700 ${fs}px Archivo, system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = lit > 0.5 ? '#FFFFFF' : '#EEF1F8';
+      g.fillText(sym, 0, fs * 0.04);
+      g.restore();
     });
-    g.globalCompositeOperation = 'source-over';
-    atlas.needsUpdate = true;
+    // rose-gold hairlines: between the plates, and the rings either side of them
+    g.strokeStyle = roseCss; g.lineWidth = TEX / 700;
+    for (let i = 0; i < N; i++) {
+      const a = pocketAngle(i) - STEP / 2;
+      g.beginPath(); g.moveTo(c + Math.cos(a) * POCKET_OUT * PX, c + Math.sin(a) * POCKET_OUT * PX); g.lineTo(c + Math.cos(a) * PLATE_OUT * PX, c + Math.sin(a) * PLATE_OUT * PX); g.stroke();
+    }
+    for (const [r, w] of [[POCKET_OUT, TEX / 420], [PLATE_OUT - TEX / 900 / PX, TEX / 330]]) {
+      g.lineWidth = w; g.beginPath(); g.arc(c, c, r * PX, 0, Math.PI * 2); g.stroke();
+    }
+    faceTex.needsUpdate = true;
   }
-  drawAtlas();
+  drawFace();
   // drawn again once the page's font has loaded, so the tickers are set in it
-  document.fonts?.load?.('700 48px Manrope').then(() => { drawAtlas(); }).catch(() => {});
+  document.fonts?.load?.('700 48px Archivo').then(() => { drawFace(); }).catch(() => {});
 
-  const gemAttr = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  const glowAttr = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage);
-  const hoverAttr = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage);
-  items.forEach((it, i) => { it.color.toArray(gemAttr.array, i * 3); glowAttr.array[i] = it.glow; });
+  const faceGeo = new THREE.CircleGeometry(PLATE_OUT, 160);
+  faceGeo.rotateX(-Math.PI / 2);
+  // lit from within like enamel, so the colours read whatever the light
+  const face = new THREE.Mesh(faceGeo, new THREE.MeshPhysicalMaterial({ color: '#202638', map: faceTex, emissive: '#FFFFFF', emissiveMap: faceTex, emissiveIntensity: 0.9, metalness: 0, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.35 }));
+  face.position.y = DISC_Y;
+  wheel.add(face);
 
-  const faceGeo = new THREE.CircleGeometry(1, 56);
-  faceGeo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(items.map((it) => it.cell)), 1));
-  faceGeo.setAttribute('aGem', gemAttr);
-  faceGeo.setAttribute('aGlow', glowAttr);
-  faceGeo.setAttribute('aHover', hoverAttr);
-  const faceMat = new THREE.ShaderMaterial({
-    uniforms: { uAtlas: { value: atlas }, uCols: { value: ATLAS_COLS } },
-    vertexShader: /* glsl */ `
-      attribute float aCell; attribute vec3 aGem; attribute float aGlow; attribute float aHover;
-      uniform float uCols;
-      varying vec2 vUv; varying vec3 vGem; varying float vGlow; varying float vHover; varying vec2 vLocal;
-      void main() {
-        float col = mod(aCell, uCols), row = floor(aCell / uCols);
-        vUv = (vec2(col, uCols - 1.0 - row) + uv) / uCols;
-        vLocal = position.xy;
-        vGem = aGem; vGlow = aGlow; vHover = aHover;
-        gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D uAtlas;
-      varying vec2 vUv; varying vec3 vGem; varying float vGlow; varying float vHover; varying vec2 vLocal;
-      void main() {
-        vec4 t = texture2D(uAtlas, vUv);
-        float r = length(vLocal);
-        // a dark metal face, lit a little toward its upper edge
-        vec3 col = vec3(0.028, 0.026, 0.024) + vec3(0.05, 0.045, 0.035) * (0.5 + 0.5 * vLocal.y);
-        col = mix(col, vec3(0.96, 0.93, 0.86), t.r * (0.82 + 0.18 * vHover));
-        col += vGem * t.g * (0.45 + 0.75 * vGlow) * (1.0 + vHover);
-        col += vGem * smoothstep(0.7, 1.0, r) * 0.08 * vGlow;
-        gl_FragColor = vec4(col, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  });
-  faceMat.polygonOffset = true;
-  faceMat.polygonOffsetFactor = -1;
-  faceMat.polygonOffsetUnits = -4;
-  const faces = new THREE.InstancedMesh(faceGeo, faceMat, N);
-
-  const bodyGeo = new THREE.CylinderGeometry(1, 1, 0.14, 56, 1);
-  bodyGeo.rotateX(Math.PI / 2); // a token stands upright, its faces front and back
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x0f0d0b, metalness: 0.85, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1.1 });
-  const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, N);
-
-  const rimGeo = new THREE.TorusGeometry(1, 0.055, 10, 72);
-  const rimMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const rims = new THREE.InstancedMesh(rimGeo, rimMat, N);
-  for (const mesh of [faces, bodies, rims]) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(bodies, faces, rims);
-
-  // the face sits clear of the body's own cap, or the two fight over the same depth
-  const FACE_OFF = new THREE.Matrix4().makeTranslation(0, 0, 0.082);
-  const rimColor = new THREE.Color();
-  function placeToken(i, eyeX, eyeZ) {
-    const it = items[i];
-    const rise = Math.min(1, Math.max(0, intro * 1.4 - 0.25 - (i / N) * 0.3));
-    const bob = Math.sin(uTime.value * 0.8 + it.seed * 6.2832) * 0.07;
-    const lit = Math.max(it.hover, it === focus ? 1 : 0);
-    const s = it.size * (1 + lit * 0.18);
-    // the rows stand behind the centre and turn with the chart, so the front
-    // of the scene stays open
-    const { r, lift } = ROWS[it.row];
-    const lx = Math.sin(it.angle) * r, lz = -Math.cos(it.angle) * r;
-    const c = Math.cos(chartYaw), sn = Math.sin(chartYaw);
-    it.x = lx * c + lz * sn;
-    it.z = -lx * sn + lz * c;
-    it.y = 0.25 + lift + it.size + bob + lit * 0.3 - (1 - easeOut(rise)) * 3.2;
-    // each token turns to face the camera, so its ticker can be read
-    quat.setFromAxisAngle(UP, Math.atan2(eyeX - it.x, eyeZ - it.z));
-    pos.set(it.x, it.y, it.z);
-    scl.set(s, s, s);
-    m4.compose(pos, quat, scl);
-    bodies.setMatrixAt(i, m4);
-    rims.setMatrixAt(i, m4);
-    faces.setMatrixAt(i, m4b.multiplyMatrices(m4, FACE_OFF));
+  // the frets between the pockets, in rose gold
+  const fretLen = POCKET_OUT - POCKET_IN;
+  const frets = new THREE.InstancedMesh(new THREE.BoxGeometry(fretLen, 0.18, 0.045), roseGold, N);
+  for (let i = 0; i < N; i++) {
+    const a = pocketAngle(i) - STEP / 2, r = (POCKET_IN + POCKET_OUT) / 2;
+    quat.setFromAxisAngle(UP, -a);
+    frets.setMatrixAt(i, m4.compose(pos.set(Math.cos(a) * r, DISC_Y + 0.09, Math.sin(a) * r), quat, scl.set(1, 1, 1)));
   }
-  function paintRim(i) {
-    const it = items[i];
-    rims.setColorAt(i, rimColor.copy(it.color).multiplyScalar(0.55 + 0.6 * it.glow + 0.5 * Math.max(it.hover, it === focus ? 1 : 0)));
-  }
-  items.forEach((_, i) => paintRim(i));
+  wheel.add(frets);
 
-  // ---------------------------------------------------------------- the coin at the centre
-  const emblemCanvas = document.createElement('canvas');
-  emblemCanvas.width = emblemCanvas.height = 512;
-  {
-    const g = emblemCanvas.getContext('2d');
-    const c = 256;
-    g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512);
-    // a raised rim, a ring of dots inside it, and the struck ₿
-    g.strokeStyle = '#ffffff'; g.lineWidth = 30;
-    g.beginPath(); g.arc(c, c, 241, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#ffffff';
-    for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2; g.beginPath(); g.arc(c + Math.cos(a) * 204, c + Math.sin(a) * 204, 5, 0, Math.PI * 2); g.fill(); }
-    g.lineWidth = 5; g.beginPath(); g.arc(c, c, 186, 0, Math.PI * 2); g.stroke();
-    g.font = '700 260px Manrope, system-ui, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('₿', c, c + 10);
+  // the turret: a polished cone rising to a spindle, crowned with a cross
+  const turretProfile = [[POCKET_IN + 0.02, DISC_Y], [POCKET_IN - 0.05, DISC_Y + 0.08], [1.7, DISC_Y + 0.24], [1.05, DISC_Y + 0.42], [0.62, DISC_Y + 0.58], [0.4, DISC_Y + 0.7], [0.3, DISC_Y + 0.74], [0.24, DISC_Y + 1.3], [0.36, DISC_Y + 1.36], [0.24, DISC_Y + 1.44], [0.001, DISC_Y + 1.5]].map(([r, y]) => new THREE.Vector2(r, y));
+  const turret = new THREE.Mesh(new THREE.LatheGeometry(turretProfile, 96), roseGold);
+  wheel.add(turret);
+  const crossY = DISC_Y + 1.18;
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.0, 16), roseGold);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(Math.cos(a) * 0.62, crossY, Math.sin(a) * 0.62);
+    arm.rotation.y = -a;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), roseGold);
+    knob.position.set(Math.cos(a) * 1.12, crossY, Math.sin(a) * 1.12);
+    wheel.add(arm, knob);
   }
-  const emblem = new THREE.CanvasTexture(emblemCanvas);
-  emblem.colorSpace = THREE.NoColorSpace;
-  emblem.center.set(0.5, 0.5);
-  emblem.rotation = Math.PI / 2; // the cap's coordinates run sideways once the coin stands up
-  const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, 0.26, 128, 1);
-  coinGeo.rotateX(Math.PI / 2);
-  const coinFace = new THREE.MeshPhysicalMaterial({ color: '#e7c37c', metalness: 1, roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.45, bumpMap: emblem, bumpScale: 4 });
-  const coinEdge = new THREE.MeshPhysicalMaterial({ color: '#c79f58', metalness: 1, roughness: 0.34, envMapIntensity: 1.35 });
-  const coin = new THREE.Mesh(coinGeo, [coinEdge, coinFace, coinFace]);
-  coin.position.y = COIN_Y;
-  scene.add(coin);
 
-  const obsidian = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.2, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1 });
-  const goldMat = new THREE.MeshPhysicalMaterial({ color: gold, metalness: 1, roughness: 0.26, envMapIntensity: 1.4 });
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 0.42, 72), obsidian);
-  pedestal.position.y = 0.21;
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.028, 10, 120), goldMat);
-  lip.rotation.x = Math.PI / 2;
-  lip.position.y = 0.42;
-  scene.add(pedestal, lip);
-
-  // a ring of network nodes around the coin, linked like a chain
-  const NODES = q >= 1 ? 36 : 24;
-  const nodePos = new Float32Array(NODES * 3);
-  for (let k = 0; k < NODES; k++) {
-    const a = (k / NODES) * Math.PI * 2;
-    nodePos.set([Math.cos(a) * 2.35, Math.sin(a * 3) * 0.12, Math.sin(a) * 2.35], k * 3);
+  // the bowl the wheel turns in: a lacquered ball track sloping up to the bezel
+  const bowlProfile = [[PLATE_OUT + 0.02, DISC_Y - 0.02], [PLATE_OUT + 0.12, DISC_Y + 0.04], [TRACK_OUT, DISC_Y + 0.42], [TRACK_OUT + 0.05, DISC_Y + 0.62], [BEZEL_R - 0.05, DISC_Y + 0.66], [BEZEL_R + 0.55, DISC_Y + 0.5], [BEZEL_R + 0.75, 0.02]].map(([r, y]) => new THREE.Vector2(r, y));
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, 160), lacquer);
+  scene.add(bowl);
+  const trackRing = new THREE.Mesh(new THREE.TorusGeometry(TRACK_OUT + 0.04, 0.035, 10, 200), roseGold);
+  trackRing.rotation.x = Math.PI / 2;
+  trackRing.position.y = DISC_Y + 0.46;
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(BEZEL_R + 0.18, 0.16, 24, 220), platinum);
+  bezel.rotation.x = Math.PI / 2;
+  bezel.position.y = DISC_Y + 0.68;
+  scene.add(trackRing, bezel);
+  // twelve diamonds set in the bezel, one per hour
+  const gems = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', metalness: 0, roughness: 0, clearcoat: 1, envMapIntensity: 2.4, emissive: '#7A8BBF', emissiveIntensity: 0.25 }), 12);
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    quat.setFromEuler(new THREE.Euler(0, a, 0));
+    gems.setMatrixAt(k, m4.compose(pos.set(Math.cos(a) * (BEZEL_R + 0.18), DISC_Y + 0.86, Math.sin(a) * (BEZEL_R + 0.18)), quat, scl.set(1, 0.7, 1)));
   }
-  const nodeGeo = new THREE.BufferGeometry();
-  nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
-  nodeGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(NODES).fill(2.4), 1));
-  nodeGeo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(NODES).map((_, k) => k / NODES), 1));
-  nodeGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(NODES * 3).map((_, k) => [0.95, 0.8, 0.5][k % 3]), 3));
-  const nodeMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime, uPR: { value: pixelRatio() } },
-    vertexShader: /* glsl */ `
-      attribute float aSize; attribute float aSeed; attribute vec3 aColor;
-      uniform float uTime; uniform float uPR;
-      varying vec3 vColor; varying float vAlpha;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vColor = aColor;
-        vAlpha = 0.55 + 0.45 * sin(uTime * 2.0 + aSeed * 40.0);
-        gl_PointSize = aSize * uPR * (14.0 / max(-mv.z, 0.5));
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: GLOW_POINTS_FRAG,
-  });
-  const linkIdx = [];
-  for (let k = 0; k < NODES; k++) { linkIdx.push(k, (k + 1) % NODES); if (k % 4 === 0) linkIdx.push(k, (k + NODES / 2 - 3) % NODES); }
-  const linkGeo = new THREE.BufferGeometry();
-  linkGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
-  linkGeo.setIndex(linkIdx);
-  const links = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ color: gold, transparent: true, opacity: 0.32, depthWrite: false }));
-  const network = new THREE.Group();
-  network.add(new THREE.Points(nodeGeo, nodeMat), links);
-  network.position.y = COIN_Y;
-  network.rotation.x = 0.32;
-  scene.add(network);
+  scene.add(gems);
+
+  // the sapphire crystal over it all: a shallow dome that only shows as reflections
+  const DOME_R = 10.5, domeTheta = Math.asin((BEZEL_R + 0.2) / DOME_R);
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(DOME_R, 96, 24, 0, Math.PI * 2, 0, domeTheta),
+    new THREE.MeshPhysicalMaterial({ color: '#D8E4FF', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.035, envMapIntensity: 0.5, depthWrite: false }),
+  );
+  dome.position.y = DISC_Y + 0.7 - DOME_R * Math.cos(domeTheta);
+  scene.add(dome);
+
+  // the ball
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), pearl);
+  scene.add(ball);
+  const ballState = { phase: 'spin', start: 0, phi: Math.PI / 3, omega: 0, target: null, rhoStart: 0, rhoEnd: 0, rStart: BALL_TRACK };
+
+  // ---------------------------------------------------------------- the tourbillon, behind the wheel
+  const tourbillon = new THREE.Group();
+  const backing = new THREE.Mesh(new THREE.CircleGeometry(1.62, 96), lacquer);
+  backing.position.z = -0.08;
+  const outer = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.08, 16, 120), platinum);
+  tourbillon.add(backing, outer);
+  const cage = new THREE.Group();
+  cage.add(new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.045, 12, 96), platinum));
+  for (let k = 0; k < 3; k++) {
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.07, 0.06), platinum);
+    bridge.rotation.z = (k * Math.PI) / 3;
+    cage.add(bridge);
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), ruby);
+    const a = (k * 2 * Math.PI) / 3 + Math.PI / 6;
+    jewel.position.set(Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0.06);
+    cage.add(jewel);
+  }
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), ruby);
+  hub.position.z = 0.08;
+  cage.add(hub);
+  const balance = new THREE.Group();
+  balance.add(new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.05, 12, 96), roseGold));
+  for (let k = 0; k < 2; k++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.05, 0.04), roseGold);
+    spoke.rotation.z = (k * Math.PI) / 2;
+    balance.add(spoke);
+  }
+  for (let k = 0; k < 8; k++) {
+    const screw = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), blued);
+    const a = (k * Math.PI) / 4;
+    screw.position.set(Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0);
+    balance.add(screw);
+  }
+  balance.position.z = 0.1;
+  // the blued hairspring
+  const springPts = [];
+  for (let k = 0; k <= 320; k++) { const t = k / 320, a = t * Math.PI * 2 * 7; springPts.push(new THREE.Vector3(Math.cos(a) * (0.08 + 0.4 * t), Math.sin(a) * (0.08 + 0.4 * t), 0.12)); }
+  const spring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(springPts), new THREE.LineBasicMaterial({ color: '#4E7BFF' }));
+  cage.add(balance, spring);
+  tourbillon.add(cage);
+  // two gears in mesh beside the cage
+  function gear(teeth, r, depth = 0.07) {
+    const s = new THREE.Shape();
+    const tooth = (Math.PI * 2) / teeth;
+    for (let k = 0; k < teeth; k++) {
+      const a = k * tooth;
+      const pts = [[a, r * 0.88], [a + tooth * 0.18, r], [a + tooth * 0.5, r], [a + tooth * 0.68, r * 0.88]];
+      pts.forEach(([ang, rad], j) => (k === 0 && j === 0 ? s.moveTo : s.lineTo).call(s, Math.cos(ang) * rad, Math.sin(ang) * rad));
+    }
+    s.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, r * 0.22, 0, Math.PI * 2, true);
+    s.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1, curveSegments: 6 });
+    geo.translate(0, 0, -depth / 2);
+    return new THREE.Mesh(geo, platinum);
+  }
+  const gearA = gear(18, 0.78), gearB = gear(12, 0.54);
+  gearA.position.set(-2.3, 0.95, 0);
+  gearB.position.set(-1.18, 1.64, 0);
+  tourbillon.add(gearA, gearB);
+  // set into the dial left of the wheel, like a watch's tourbillon opening, tilted toward the viewer
+  tourbillon.position.set(-8.6, 1.5, -2.2);
+  tourbillon.rotation.set(-0.7, 0.42, 0);
+  tourbillon.scale.setScalar(1.0);
 
   // ---------------------------------------------------------------- the 3D candle chart
   const chart = new THREE.Group();
   scene.add(chart);
+  chart.add(tourbillon);
   const candleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.15, envMapIntensity: 0.6 });
   // the candles glow with their own colour (and bloom on a desktop)
   candleMat.onBeforeCompile = (shader) => {
@@ -305,11 +311,11 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     mesh.frustumCulled = false;
   }
   chart.add(candleBodies, candleWicks);
-  const lineMat = new THREE.LineBasicMaterial({ color: gold, transparent: true, opacity: 0.16, depthWrite: false });
+  const lineMat = new THREE.LineBasicMaterial({ color: metal, transparent: true, opacity: 0.12, depthWrite: false });
   const grid = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat);
-  const priceMat = new THREE.LineDashedMaterial({ color: gold, transparent: true, opacity: 0.75, dashSize: 0.35, gapSize: 0.22, depthWrite: false });
+  const priceMat = new THREE.LineDashedMaterial({ color: metal, transparent: true, opacity: 0.7, dashSize: 0.35, gapSize: 0.22, depthWrite: false });
   const priceLine = new THREE.Line(new THREE.BufferGeometry(), priceMat);
-  const avgMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#e9c98a'), transparent: true, opacity: 0.85 });
+  const avgMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#9DB8FF'), transparent: true, opacity: 0.85 });
   let avgLine = null;
   chart.add(grid, priceLine);
   let candles = [];
@@ -317,7 +323,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
 
   const arcPoint = (a, y, r = CHART_R) => new THREE.Vector3(Math.sin(a) * r, y, -Math.cos(a) * r);
   function layoutChart() {
-    const bars = candleBars(candles.slice(-MAX_CANDLES), { floor: 0.9, top: 7.4 });
+    const bars = candleBars(candles.slice(-MAX_CANDLES), { floor: 0.9, top: CHART_TOP });
     const n = bars.length;
     const step = (CHART_R * CHART_SPAN) / Math.max(1, n - 1);
     const w = step * 0.6;
@@ -349,7 +355,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     // the grid: five levels of the price axis across the arc
     const gp = [];
     for (let k = 0; k <= 4; k++) {
-      const y = 0.9 + (k / 4) * (7.4 - 0.9);
+      const y = 0.9 + (k / 4) * (CHART_TOP - 0.9);
       for (let s = 0; s < 48; s++) {
         const a0 = -CHART_SPAN / 2 - 0.05 + (s / 48) * (CHART_SPAN + 0.1), a1 = -CHART_SPAN / 2 - 0.05 + ((s + 1) / 48) * (CHART_SPAN + 0.1);
         gp.push(...arcPoint(a0, y, CHART_R + 0.6).toArray(), ...arcPoint(a1, y, CHART_R + 0.6).toArray());
@@ -375,9 +381,9 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     }
   }
 
-  // ---------------------------------------------------------------- the floor: a trading terminal's grid
+  // ---------------------------------------------------------------- the floor: a midnight sunburst dial
   const floorMat = new THREE.ShaderMaterial({
-    uniforms: { uGold: { value: gold }, uBg: { value: bg }, uRing: { value: ROWS[0].r } },
+    uniforms: { uMetal: { value: metal }, uBg: { value: bg } },
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
       void main() {
@@ -386,39 +392,41 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uGold; uniform vec3 uBg; uniform float uRing;
+      uniform vec3 uMetal; uniform vec3 uBg;
       varying vec3 vWorld;
-      float lines(vec2 p, float size, float px) {
-        vec2 g = abs(fract(p / size - 0.5) - 0.5) * size;
-        return 1.0 - smoothstep(0.0, px * 1.4, min(g.x, g.y));
-      }
-      float ring(float r, float at, float px) { return 1.0 - smoothstep(0.0, px * 1.4, abs(r - at)); }
+      float ring(float r, float at, float px) { return 1.0 - smoothstep(0.0, px * 1.5, abs(r - at)); }
       void main() {
         float r = length(vWorld.xz);
+        float a = atan(vWorld.z, vWorld.x);
         float px = fwidth(r) + 0.0005;
-        vec3 col = vec3(0.011, 0.0105, 0.012);
-        float g = lines(vWorld.xz, 1.0, fwidth(vWorld.x) + fwidth(vWorld.z)) * 0.14 + lines(vWorld.xz, 5.0, fwidth(vWorld.x) + fwidth(vWorld.z)) * 0.3;
-        float rings = ring(r, uRing, px) * 0.75 + ring(r, uRing + 0.9, px) * 0.3 + ring(r, 2.35, px) * 0.45;
-        col += uGold * (g + rings) * 0.36;
-        col += uGold * 0.11 * exp(-r * r / 7.0);
-        float fade = smoothstep(36.0, 9.0, r);
+        // brushed rays that catch the light on two sides, as a sunburst dial does
+        float sheen = pow(abs(cos(a - 0.85)), 7.0) * 0.7 + pow(abs(cos(a + 2.25)), 12.0) * 0.35;
+        float rays = fract(sin(floor(a * 720.0) * 12.9898) * 43758.5453) * 0.08;
+        vec3 blue = vec3(0.016, 0.032, 0.1), deep = vec3(0.004, 0.006, 0.02);
+        vec3 col = mix(blue, deep, smoothstep(4.0, 26.0, r)) * (0.55 + sheen * 0.7 + rays);
+        // the minute track: two rings and sixty ticks
+        float track = ring(r, 9.15, px) + ring(r, 9.85, px);
+        float aw = min(fwidth(a), 0.004) * 30.0;
+        float tick = smoothstep(1.0 - 0.006 - aw, 1.0 - 0.001, abs(cos(a * 30.0))) * step(9.15, r) * step(r, 9.85);
+        col += uMetal * (track * 0.22 + tick * 0.26);
+        col += vec3(0.12, 0.17, 0.4) * 0.12 * exp(-r * r / 40.0);
+        float fade = smoothstep(40.0, 12.0, r);
         gl_FragColor = vec4(mix(uBg, col, fade), 1.0);
         #include <colorspace_fragment>
       }`,
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), floorMat);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), floorMat);
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
-
-  // ---------------------------------------------------------------- data rising: jade where the ring rose, coral where it fell
-  const DUST = q >= 2 ? 700 : q === 1 ? 380 : 200;
+  // ---------------------------------------------------------------- data rising: emerald where the wheel rose, ruby where it fell
+  const DUST = q >= 2 ? 520 : q === 1 ? 300 : 160;
   const dustGeo = new THREE.BufferGeometry();
   const dPos = new Float32Array(DUST * 3), dSize = new Float32Array(DUST), dSeed = new Float32Array(DUST), dColor = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i += 1) {
-    const r = 2.5 + Math.sqrt(Math.random()) * 15;
+    const r = 6.5 + Math.sqrt(Math.random()) * 14;
     const a = Math.random() * Math.PI * 2;
     dPos.set([Math.cos(a) * r, Math.random() * 10, Math.sin(a) * r], i * 3);
-    dSize[i] = 0.5 + Math.random() * Math.random() * 2.2;
+    dSize[i] = 0.5 + Math.random() * Math.random() * 2.0;
     dSeed[i] = Math.random();
   }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
@@ -429,7 +437,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const uSpeed = { value: 1 };
   const dustMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime, uSpeed, uPR: { value: pixelRatio() } },
+    uniforms: { uTime, uSpeed, uPR: { value: pixelRatio() }, uOpacity: { value: 0.9 } },
     vertexShader: /* glsl */ `
       attribute float aSize; attribute float aSeed; attribute vec3 aColor;
       uniform float uTime; uniform float uSpeed; uniform float uPR;
@@ -453,7 +461,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     const c = new THREE.Color();
     for (let i = 0; i < DUST; i += 1) {
       const k = dSeed[i];
-      c.copy(k < share * 0.85 ? upColor : k > 1 - (1 - share) * 0.85 ? downColor : gold);
+      c.copy(k < share * 0.85 ? upColor : k > 1 - (1 - share) * 0.85 ? downColor : sapphire);
       c.toArray(dColor, i * 3);
     }
     dustColor.needsUpdate = true;
@@ -462,13 +470,15 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   paintDust();
 
   // ---------------------------------------------------------------- light
-  const coinLight = new THREE.PointLight('#ffd79a', 18, 0, 2);
-  coinLight.position.set(0, COIN_Y + 1.2, 2.2);
-  const key = new THREE.DirectionalLight('#fff0d8', 0.75);
+  const glint = new THREE.PointLight('#FFE6D6', 12, 0, 2);
+  glint.position.set(2.5, 5.5, 4.5);
+  const cool = new THREE.PointLight('#7FA2FF', 10, 0, 2);
+  cool.position.set(-4, 3.2, -6.5);
+  const key = new THREE.DirectionalLight('#EEF2FF', 0.55);
   key.position.set(4, 10, 6);
-  const rimLight = new THREE.DirectionalLight('#9fd8ff', 0.25);
+  const rimLight = new THREE.DirectionalLight('#8FB0FF', 0.35);
   rimLight.position.set(-6, 4, -8);
-  scene.add(coinLight, key, rimLight);
+  scene.add(glint, cool, key, rimLight);
 
   // ---------------------------------------------------------------- the view
   const raycaster = new THREE.Raycaster();
@@ -494,8 +504,8 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     camera.aspect = w / h;
     camera.fov = wide ? 34 : w / h < 0.8 ? 58 : 44;
     const home = page === 'markets';
-    const x = -sideWidth / 2 - (wide ? w * (home ? 0.06 : 0.12) : 0);
-    const y = home ? h * (wide ? 0.2 : 0.18) : -h * 0.04;
+    const x = -sideWidth / 2 - (wide ? w * (home ? 0.17 : 0.12) : 0);
+    const y = home ? h * (wide ? 0.09 : 0.14) : -h * 0.04;
     camera.setViewOffset(w, h, x, y, w, h);
     camera.updateProjectionMatrix();
   }
@@ -504,11 +514,11 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     const portrait = width / height < 0.9;
     const v = viewOf(page);
     if (!v) {
-      // the Markets page: a slow orbit, nudged by the pointer
-      const dist = portrait ? 25 : 28.5;
+      // the Markets page: looking down at the wheel, a slow orbit nudged by the pointer
+      const dist = portrait ? 27 : 25.5;
       const a = orbit + pointer.sx * 0.12;
-      goalEye.set(Math.sin(a) * dist, 7.2 + pointer.sy * 0.8, Math.cos(a) * dist);
-      goalLook.set(0, 2.9, 0);
+      goalEye.set(Math.sin(a) * dist, 10.8 + pointer.sy * 0.8, Math.cos(a) * dist);
+      goalLook.set(0, 1.3, 0);
       return;
     }
     const [a, dist, y, ty] = v;
@@ -516,11 +526,19 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     goalLook.set(0, ty, 0);
   }
 
+  // the pocket under a point on the screen: where the ray meets the wheel's face
+  const localHit = new THREE.Vector3();
   function pick(x, y) {
     ndc.set((x / width) * 2 - 1, -(y / height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObject(bodies, false)[0];
-    return hit && hit.instanceId != null ? items[hit.instanceId] : null;
+    const hit = raycaster.intersectObject(face, false)[0];
+    if (!hit) return null;
+    wheel.worldToLocal(localHit.copy(hit.point));
+    const r = Math.hypot(localHit.x, localHit.z);
+    if (r < POCKET_IN * 0.95) return null;
+    let a = Math.atan2(localHit.z, localHit.x) + Math.PI / 2;
+    a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    return items[Math.round(a / STEP) % N] || null;
   }
 
   function writeTip(item) {
@@ -542,10 +560,18 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     }
   }
 
+  // where a pocket's plate is now, in the world
+  function plateAt(it, out) {
+    const a = pocketAngle(it.cell) - wheel.rotation.y;
+    const r = (POCKET_OUT + PLATE_OUT) / 2;
+    return out.set(Math.cos(a) * r, DISC_Y + 0.1, Math.sin(a) * r);
+  }
   const tipAt = new THREE.Vector3();
   function placeTip() {
     if (!hovered || !label) return;
-    tipAt.set(hovered.x, hovered.y + hovered.size * 1.3 + 0.4, hovered.z).project(camera);
+    plateAt(hovered, tipAt);
+    tipAt.y += 0.6;
+    tipAt.project(camera);
     const w = tip.offsetWidth || 200;
     const h = tip.offsetHeight || 80;
     const x = Math.min(Math.max((tipAt.x * 0.5 + 0.5) * width, w / 2 + 12), width - w / 2 - 12);
@@ -553,6 +579,66 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 
+  // ---------------------------------------------------------------- the ball
+  // It runs the track against the wheel, slows, drops and settles in the
+  // pocket of the day's biggest riser (or the open coin's), rests, and goes again.
+  const W_SPEED = 0.2; // the wheel's turn, radians a second
+  function targetPocket() {
+    if (focus) return focus;
+    let best = null;
+    for (const it of items) if (Number.isFinite(it.coin.change24h) && (!best || it.coin.change24h > best.coin.change24h)) best = it;
+    return best || items[0];
+  }
+  const surfaceY = (r) => (r > PLATE_OUT + 0.12 ? DISC_Y + 0.04 + ((Math.min(r, TRACK_OUT) - PLATE_OUT - 0.12) / (TRACK_OUT - PLATE_OUT - 0.12)) * 0.38 : r > POCKET_OUT ? DISC_Y + 0.02 : DISC_Y);
+  function placeBall(t) {
+    const W = wheel.rotation.y;
+    const s = ballState;
+    const into = (it) => pocketAngle(it.cell) - W;
+    if (still) {
+      s.target = targetPocket();
+      restOn = s.target;
+      const a = into(s.target);
+      ball.position.set(Math.cos(a) * BALL_POCKET, DISC_Y + BALL_R, Math.sin(a) * BALL_POCKET);
+      return;
+    }
+    let tau = t - s.start;
+    if (s.phase === 'spin') {
+      const lift = Math.min(1, tau / 0.9);
+      s.omega = 3.4 * Math.exp(-0.17 * tau) * easeOut(lift);
+      s.phi += s.omega * (lastDt || 0);
+      const r = s.rStart + (BALL_TRACK - s.rStart) * easeOut(lift);
+      ball.position.set(Math.cos(s.phi) * r, surfaceY(r) + BALL_R, Math.sin(s.phi) * r);
+      if (tau >= SPIN_S) {
+        s.phase = 'drop'; s.start = t; tau = 0;
+        s.target = targetPocket();
+        const rel = s.phi - into(s.target);
+        s.rhoStart = rel;
+        let end = Math.ceil(rel / (Math.PI * 2)) * Math.PI * 2;
+        if (end - rel < Math.PI * 0.7) end += Math.PI * 2;
+        s.rhoEnd = end;
+        restOn = null;
+      }
+      return;
+    }
+    if (s.phase === 'drop') {
+      const k = Math.min(1, tau / DROP_S);
+      const rho = s.rhoStart + (s.rhoEnd - s.rhoStart) * easeOut(k);
+      s.phi = into(s.target) + rho;
+      const r = BALL_TRACK + (BALL_POCKET - BALL_TRACK) * easeInOut(Math.min(1, k * 1.25));
+      const bounce = Math.abs(Math.sin(k * Math.PI * 4)) * 0.22 * (1 - k) * (k > 0.45 ? 1 : 0);
+      ball.position.set(Math.cos(s.phi) * r, surfaceY(r) + BALL_R + bounce, Math.sin(s.phi) * r);
+      if (k >= 1) { s.phase = 'rest'; s.start = t; restOn = s.target; faceDirty = true; }
+      return;
+    }
+    // resting in its pocket, turning with the wheel
+    s.phi = into(s.target);
+    ball.position.set(Math.cos(s.phi) * BALL_POCKET, DISC_Y + BALL_R, Math.sin(s.phi) * BALL_POCKET);
+    if (tau >= REST_S) { s.phase = 'spin'; s.start = t; s.rStart = BALL_POCKET; restOn = null; faceDirty = true; }
+  }
+
+  let lastDt = 0;
+  let faceDirty = false;
+  let lastFace = 0;
   /**
    * One step of the world. Returns true while something is still settling
    * that needs another frame even when nothing moves on its own (a glide, a
@@ -560,6 +646,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
    */
   function update(t, dt, now) {
     uTime.value = t;
+    lastDt = dt;
     const follow = dt > 0 ? Math.min(1, dt * 3) : 1;
     pointer.sx += (pointer.x - pointer.sx) * follow;
     pointer.sy += (pointer.y - pointer.sy) * follow;
@@ -591,18 +678,23 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     camera.position.copy(eye);
     camera.lookAt(look);
 
-    // the chart turns with the camera, so it always stands behind the scene
+    // the chart (and the tourbillon in front of it) turn with the camera, so they always stand behind
     const yaw = Math.atan2(eye.x, eye.z);
     let d = yaw - chartYaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     chartYaw += d * (glide || dt === 0 ? 1 : Math.min(1, dt * 4));
     chart.rotation.y = chartYaw;
 
-    coin.rotation.y = Math.sin(t * 0.32) * 0.9; // turns to and fro, so its face is mostly to the viewer
-    coin.position.y = COIN_Y + Math.sin(t * 0.7) * 0.07;
-    coin.scale.setScalar(0.4 + 0.6 * easeOut(Math.min(1, intro * 1.8)));
-    network.rotation.y = -t * 0.12;
-    network.position.y = coin.position.y;
+    // the wheel rises into place, then turns; the movement keeps time
+    const rise = easeOut(Math.min(1, intro * 1.4));
+    wheel.position.y = -(1 - rise) * 0.9;
+    wheel.rotation.y = still ? 0.4 : t * W_SPEED;
+    cage.rotation.z = still ? 0.3 : -t * 0.35;
+    balance.rotation.z = still ? 0 : Math.sin(t * Math.PI * 2 * 1.2) * 1.1;
+    gearA.rotation.z = still ? 0 : t * 0.3;
+    gearB.rotation.z = still ? 0 : -t * 0.3 * (18 / 12);
+    placeBall(t);
+    ball.visible = intro > 0.6;
 
     if (pointer.moved) {
       pointer.moved = false;
@@ -611,28 +703,23 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
 
     const ease = dt > 0 ? Math.min(1, dt * 7) : 1;
     let settling = false;
-    items.forEach((it, i) => {
-      if (Math.abs(it.hoverTo - it.hover) > 0.001 || Math.abs(it.sizeTo - it.size) > 0.001) {
+    for (const it of items) {
+      if (Math.abs(it.hoverTo - it.hover) > 0.001) {
         it.hover += (it.hoverTo - it.hover) * ease;
-        it.size += (it.sizeTo - it.size) * ease;
-        hoverAttr.array[i] = it.hover;
-        settling = true;
+        if (Math.abs(it.hoverTo - it.hover) <= 0.001) it.hover = it.hoverTo;
+        settling = faceDirty = true;
       }
       if (Math.abs(it.glowTo - it.glow) > 0.001 || !it.color.equals(it.colorTo)) {
         it.glow += (it.glowTo - it.glow) * ease;
         it.color.lerp(it.colorTo, ease);
         if (Math.abs(it.color.r - it.colorTo.r) + Math.abs(it.color.g - it.colorTo.g) + Math.abs(it.color.b - it.colorTo.b) < 0.003) it.color.copy(it.colorTo);
-        glowAttr.array[i] = it.glow;
-        it.color.toArray(gemAttr.array, i * 3);
-        paintRim(i);
-        settling = true;
+        settling = faceDirty = true;
       }
-      placeToken(i, eye.x, eye.z);
-    });
-    hoverAttr.needsUpdate = glowAttr.needsUpdate = gemAttr.needsUpdate = true;
-    for (const mesh of [faces, bodies, rims]) mesh.instanceMatrix.needsUpdate = true;
-    if (rims.instanceColor) rims.instanceColor.needsUpdate = true;
-    bodies.computeBoundingSphere();
+      it.size += (it.sizeTo - it.size) * ease;
+    }
+    // the face is a painted texture: repainted at most every tenth of a second while something changes
+    if (faceDirty && (now - lastFace > 100 || !settling)) { drawFace(); faceDirty = false; lastFace = now; }
+    if (hovered) { plateAt(hovered, pos); hovered.x = pos.x; hovered.y = pos.y; hovered.z = pos.z; }
     placeTip();
     return Boolean(glide) || building || settling;
   }
@@ -653,10 +740,8 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     show(name, params, ms) {
       const sym = name === 'coin' ? String(params?.[0] || '').toUpperCase() : '';
       page = name;
-      const was = focus;
       focus = sym ? items.find((it) => it.coin.symbol.toUpperCase() === sym) || null : null;
-      for (const it of [was, focus]) if (it) paintRim(items.indexOf(it));
-      if (rims.instanceColor) rims.instanceColor.needsUpdate = true;
+      faceDirty = true;
       setHover(null);
       frame();
       if (!placed || !(ms > 0)) {
@@ -688,7 +773,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
       layoutChart();
       return true;
     },
-    /** New readings: a coin's cap sets its token's size, its 24-hour move its light. */
+    /** New readings: a coin's 24-hour move lights its pocket. */
     setCoins(list) {
       const by = new Map(list.map((c) => [String(c.symbol).toUpperCase(), c]));
       const fresh = items.map((it) => by.get(it.coin.symbol.toUpperCase())).filter(Boolean);
@@ -703,6 +788,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
         it.colorTo.set(gem.color);
         it.glowTo = gem.glow;
       }
+      faceDirty = true;
       paintDust();
     },
     /** A live 24-hour move for one coin (from the exchange's stream). */
