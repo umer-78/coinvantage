@@ -12,7 +12,7 @@ export async function render(el) {
       <h1>Crypto prices today</h1>
       <p class="when">Live from 10 exchanges, ${esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p>
       <p class="lede" id="mkSummary">Live prices, market caps and 7-day trends for the top 250 coins.</p>
-      <p class="key-hint">Above: the market wheel. Each pocket is one of the largest coins, emerald if it rose in the last 24 hours and ruby if it fell, brighter for a bigger move; the ball settles in the day's biggest riser. Behind it, Bitcoin's last 72 hours as a 3D candle chart, its newest candle moving with the live price. Point at a pocket to name its coin; click to open its chart.</p>
+      <p class="key-hint">Above: the market wheel. Each pocket is one of the largest coins, emerald if it rose in the last 24 hours and ruby if it fell, brighter for a bigger move; the ball settles in the day's biggest riser. Behind it, Bitcoin's last 72 hours as a 3D candle chart, its newest candle moving with the live price. Point at a pocket to name its coin and click to open its chart; drag to turn the view, tap the wheel's centre to spin it.</p>
     </header>
     <div class="global-strip" id="globalStrip">${Array.from({ length: 5 }, () => `<div class="card">${skeleton(2, 16)}</div>`).join('')}</div>
     <div class="grid g4" style="margin-bottom:14px">

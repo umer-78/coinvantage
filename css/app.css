@@ -25,6 +25,9 @@
   --gold-grad: var(--platinum-grad);
   --accent: var(--sapphire); --accent-text: #9DB8FF; --accent-ink: var(--sapphire-ink); --accent-soft: rgba(107, 149, 255, 0.14);
   --forecast: #C9D8FF;
+  /* the vivid edge: sapphire into amethyst, for what the AI says and what is live */
+  --amethyst: #A46BFF;
+  --vivid: linear-gradient(120deg, #5B8CFF 0%, #8C78FF 52%, #B46BFF 100%);
   --up: #22D3A0; --down: #FF5C7A; --warn: #FFB547; --up-soft: rgba(34, 211, 160, 0.12); --down-soft: rgba(255, 92, 122, 0.12);
   --series-1: #6B95FF; --series-2: #FF9F5A; --series-3: #22D3A0; --series-4: #F2D06B; --series-5: #FF8CC6; --series-6: #9BE36E; --series-7: #B49CFF; --series-8: #FF5C7A;
   --chart-bg: #080C19; --chart-grid: rgba(150, 170, 230, 0.075); --band: rgba(107, 149, 255, 0.09); --tm-flat: #202A4C;
@@ -730,7 +733,7 @@ body { background: transparent; }
    a polished top edge, Archivo set wide for what is displayed, platinum for
    actions, sapphire only where the AI speaks. This layer only restyles;
    every page keeps its layout. */
-html { background: var(--bg); }
+html { background: radial-gradient(1100px 620px at 88% -12%, rgba(91, 140, 255, 0.16), transparent 62%), radial-gradient(900px 560px at 6% 112%, rgba(164, 107, 255, 0.13), transparent 60%), var(--bg); background-attachment: fixed; }
 body { background: transparent; font-size: 14px; line-height: 1.5; font-weight: 420; letter-spacing: 0; }
 ::selection { background: rgba(107, 149, 255, 0.35); color: var(--ivory); }
 :focus-visible { outline: 2px solid var(--sapphire-hi); outline-offset: 2px; }
@@ -780,7 +783,7 @@ h1 em, h2 em, .display em { font-style: normal; color: inherit; }
 .card { padding: 18px; }
 .modal { border-color: var(--line-strong); border-radius: 16px; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.95); }
 .modal-bg { background: rgba(3, 5, 12, 0.68); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-#view > .card:hover, .grid > .card:hover { border-color: var(--line-strong); }
+#view > .card:hover, .grid > .card:hover { border-color: rgba(122, 140, 255, 0.45); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 22px 50px -34px rgba(107, 149, 255, 0.55); }
 .advice-card:hover, .plan-card:hover { border-color: var(--line-strong); }
 .plan-card.hero { border-color: var(--platinum-lo); box-shadow: 0 0 0 1px var(--platinum-lo); }
 .card-h h3 { font-size: 17px; }
@@ -795,7 +798,8 @@ h1 em, h2 em, .display em { font-style: normal; color: inherit; }
 .nav a:hover { background: var(--surface-2); color: var(--ivory); }
 .nav a.on { background: var(--raised); color: var(--ivory); font-weight: 600; }
 .nav a.on .ico { color: var(--platinum); }
-.nav a.on::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--platinum-grad); }
+.nav a.on::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--vivid); }
+.nav a.on .ico { color: var(--sapphire-hi); }
 .nav .badge { background: var(--sapphire); color: var(--sapphire-ink); }
 .side-foot .fine { color: var(--faint); }
 .topbar { background: rgba(5, 7, 14, 0.88); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid var(--line); }
@@ -823,8 +827,8 @@ h1 em, h2 em, .display em { font-style: normal; color: inherit; }
 .btn.ghost:hover { background: var(--surface-2); }
 .btn.primary { color: #0A0F1E; background: var(--platinum-grad); border-color: #C9D0DE; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 22px -12px rgba(221, 226, 236, 0.45); font-weight: 680; }
 .btn.primary:hover { color: #0A0F1E; background: var(--platinum-hi); border-color: var(--platinum-hi); transform: none; filter: none; }
-#askAi, .btn.primary.ai { color: var(--sapphire-ink); background: var(--sapphire); border-color: var(--sapphire); box-shadow: 0 8px 24px -12px rgba(107, 149, 255, 0.7); }
-#askAi:hover, .btn.primary.ai:hover { background: var(--sapphire-hi); border-color: var(--sapphire-hi); color: var(--sapphire-ink); }
+#askAi, .btn.primary.ai { color: var(--sapphire-ink); background: var(--vivid); border-color: transparent; box-shadow: 0 10px 28px -12px rgba(140, 120, 255, 0.85); }
+#askAi:hover, .btn.primary.ai:hover { background: linear-gradient(120deg, #7FA6FF, #A894FF 52%, #C68BFF); border-color: transparent; color: var(--sapphire-ink); }
 input.inp, select.inp, textarea.inp { border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 select.inp option { background: var(--surface); color: var(--text); }
 .inp:focus { border-color: var(--sapphire); box-shadow: 0 0 0 3px rgba(107, 149, 255, 0.16); }
@@ -844,7 +848,7 @@ select.inp option { background: var(--surface); color: var(--text); }
 .toggle.on { background: var(--raised); color: var(--ivory); border-color: var(--line-strong); }
 .star.on { color: var(--warn); } .star.on svg { fill: var(--warn); }
 .meter { background: rgba(190, 205, 255, 0.08); }
-.meter > i { background: var(--sapphire); }
+.meter > i { background: var(--vivid); }
 .spinner { border-color: var(--line); border-top-color: var(--sapphire); }
 .skel { background: linear-gradient(90deg, rgba(190, 205, 255, 0.04), rgba(190, 205, 255, 0.09), rgba(190, 205, 255, 0.04)); background-size: 200% 100%; }
 
@@ -862,8 +866,8 @@ select.inp option { background: var(--surface); color: var(--text); }
 /* the assistant speaks in sapphire */
 .msg.user { background: var(--raised); color: var(--ivory); border: 1px solid var(--line-strong); }
 .msg.bot { background: var(--surface-2); border: 1px solid var(--line-soft); border-left: 2px solid var(--sapphire); }
-.chat-fab { background: var(--sapphire); color: var(--sapphire-ink); font-family: var(--sans); font-weight: 680; box-shadow: 0 12px 32px -14px rgba(107, 149, 255, 0.75); }
-.chat-send { background: var(--sapphire); color: var(--sapphire-ink); border-radius: 10px; }
+.chat-fab { background: var(--vivid); color: var(--sapphire-ink); font-family: var(--sans); font-weight: 680; box-shadow: 0 14px 34px -14px rgba(140, 120, 255, 0.9); }
+.chat-send { background: var(--vivid); color: var(--sapphire-ink); border-radius: 10px; }
 .chat-input-wrapper input { border-radius: 10px; border-color: var(--line); background: var(--surface); }
 .chat-close { border-radius: 10px; border-color: var(--line); }
 .chat-message .avatar { background: var(--accent-soft); color: var(--sapphire-hi); }
@@ -875,11 +879,12 @@ select.inp option { background: var(--surface); color: var(--text); }
 .session-chip { border-radius: 999px; border-color: var(--line); }
 
 /* Markets opens on the world: the wheel above, the words below it */
-.hero { position: relative; isolation: isolate; display: grid; gap: 12px; align-content: end; min-height: clamp(440px, 76vh, 800px); padding: 8px 2px 26px; margin-bottom: 8px; }
-.hero::before { content: ''; position: absolute; z-index: -1; left: -60px; right: 0; bottom: -30px; height: 66%; pointer-events: none; background: radial-gradient(ellipse 60% 80% at 20% 84%, rgba(5, 7, 14, 0.92), rgba(5, 7, 14, 0.55) 50%, transparent 78%); }
+.hero { position: relative; isolation: isolate; display: grid; gap: 12px; align-content: end; min-height: clamp(440px, 76vh, 800px); padding: 8px 2px 26px; margin-bottom: 8px; touch-action: pan-y; }
+.hero::before { content: ''; position: absolute; z-index: -1; left: -14%; right: 8%; top: 30%; bottom: -18%; pointer-events: none; background: radial-gradient(closest-side, rgba(5, 7, 14, 0.9), rgba(5, 7, 14, 0.62) 55%, transparent); }
 html:not(.webgl) .hero::before { display: none; }
-.hero h1 { font-size: clamp(40px, 4.7vw, 70px); line-height: 0.95; font-weight: 700; font-stretch: var(--wider); letter-spacing: -0.035em; }
-.hero .when { margin: 0; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hero h1 { font-size: clamp(40px, 4.7vw, 70px); line-height: 1; font-weight: 700; font-stretch: var(--wider); letter-spacing: -0.035em; padding-bottom: 0.06em; background: linear-gradient(180deg, #FFFFFF 0%, #E6EAF3 52%, #A8B3D1 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .when { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hero .when::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px var(--up-soft), 0 0 14px var(--up); }
 .hero .lede { margin: 0; max-width: 46ch; font-size: 16px; color: var(--text); }
 .hero .key-hint { margin: 0; max-width: 54ch; font-size: 12.5px; color: var(--text-muted); }
 html:not(.webgl) .hero { min-height: 0; padding-top: 6px; }

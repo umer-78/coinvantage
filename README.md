@@ -29,8 +29,11 @@ bezel set with twelve diamonds; a ball runs the track and settles in the day's
 biggest riser. Beside it a tourbillon turns on its blued hairspring, gears in
 mesh, and behind it a 3D candlestick chart of real hourly candles (Bitcoin's, or
 on a coin's page that coin's; its newest candle moves with the live price). The
-floor is a sunburst dial with a minute track. Point at a pocket on the Markets
-page to name its coin; click to open its chart. Each page looks at the dial from
+floor is a sunburst dial with a minute track, and coloured lights circle the
+wheel so its metal keeps catching sapphire, violet, cyan and amber. On a desktop
+it renders at the screen's full sharpness (4K on a 4K screen). Point at a pocket
+on the Markets page to name its coin; click to open its chart; drag to turn the
+view; tap the wheel's centre to spin it. Each page looks at the dial from
 its own place, and a coin's page lights its pocket and rests the ball in it.
 
 ## Features

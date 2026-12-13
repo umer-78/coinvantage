@@ -1,14 +1,16 @@
 /**
  * The 3D layer behind every page: one full-screen canvas showing the market
- * as a trading floor (market.js): a 3D candlestick chart of real candles,
- * the largest coins as tokens, a gold coin at the centre.
+ * made like a fine watch (market.js): a roulette wheel whose pockets are the
+ * largest coins, a tourbillon, and a 3D candlestick chart of real candles.
+ * On a desktop it draws at the screen's full sharpness (up to twice the CSS
+ * pixels, so 4K on a 4K screen) and steps down only if frames run slow.
  *
  * It talks to the app only through window events: `cv:route` (a page opened,
  * from js/app.js) and `cv:tickers` (the exchange's live 24-hour moves), and
  * reads candles through the app's own market API.
  *
  * Progressive: without WebGL, or if three.js fails to load, the page keeps its
- * still gold-on-obsidian background. Frames are drawn only while something
+ * plain midnight background. Frames are drawn only while something
  * moves: the Markets page's slow orbit while its headline is on screen, a
  * gentler motion at the top of other pages (24 frames a second, none once the
  * page is scrolled into its panels), the glide to a new page's view, a token's
@@ -73,22 +75,25 @@ export async function startWorld() {
 
 function boot(canvas, coins, wide) {
   let tier = wide ? 2 : 1;
-  const dprFor = (t) => Math.min(devicePixelRatio || 1, t === 2 ? 1.75 : t === 1 ? 1.35 : 1);
+  // full sharpness on a desktop (a 4K screen gets 4K), less on a phone, least once frames run slow
+  const dprFor = (t) => Math.min(devicePixelRatio || 1, t === 2 ? 2 : t === 1 ? 1.5 : 1);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !wide, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(dprFor(tier));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  // a phone draws without the glow pass, so its gold is lit a little brighter instead
-  const exposureFor = (t) => (t === 2 ? 1.05 : 1.3);
+  // a phone draws without the glow pass, so it is lit a little brighter instead
+  const exposureFor = (t) => (t === 2 ? 1.12 : 1.3);
   renderer.toneMappingExposure = exposureFor(tier);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  // the room the metal reflects: a studio with coloured softboxes, so platinum and rose gold
+  // carry sapphire, violet, cyan and amber light the way jewellery does under a shop's lamps
+  const envMap = pmrem.fromScene(studio(new RoomEnvironment()), 0.035).texture;
   pmrem.dispose();
 
   const tip = document.getElementById('worldTip');
-  const ring = createMarket({ envMap, quality: () => tier, pixelRatio: () => renderer.getPixelRatio() }, { coins, tip, money, pct });
+  const ring = createMarket({ envMap, quality: () => tier, pixelRatio: () => renderer.getPixelRatio(), anisotropy: renderer.capabilities.getMaxAnisotropy() }, { coins, tip, money, pct });
   if (motion.matches) ring.skipIntro();
 
   // The chart's candles: Bitcoin's last hours, or on a coin's page that coin's.
@@ -113,7 +118,7 @@ function boot(canvas, coins, wide) {
 
   // the glow on a desktop; a phone draws straight to the screen
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.62, 0.55, 0.8);
   composer.addPass(new RenderPass(ring.scene, ring.camera));
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -213,7 +218,7 @@ function boot(canvas, coins, wide) {
     needsRender = moving;
     if (live && page === 'markets') adapt(dt);
     const hero = heroEl();
-    if (hero) hero.style.cursor = tip && !tip.hidden ? 'pointer' : '';
+    if (hero) hero.style.cursor = drag && drag.moved > 6 ? 'grabbing' : tip && !tip.hidden ? 'pointer' : '';
     if (!ready) {
       ready = true;
       root.classList.add('webgl');
@@ -221,7 +226,7 @@ function boot(canvas, coins, wide) {
   }
   requestAnimationFrame(loop);
 
-  // ---- input: point at a token in the Markets page's headline to name it, click to open it
+  // ---- input: point at a pocket in the Markets page's headline to name its coin, click to open it
   const overHero = (e) => {
     const hero = heroEl();
     return Boolean(hero && heroVisible && e.target instanceof Element && e.target.closest('.hero') === hero && !e.target.closest('a, button, input, select, textarea, label'));
@@ -235,8 +240,39 @@ function boot(canvas, coins, wide) {
     ring.pointerLeave();
     needsRender = true;
   });
+  // drag across the headline to turn the view round the wheel (sideways only on a touch screen,
+  // where up and down still scroll the page); a tap on the wheel's centre spins it
+  let drag = null;
+  let dragged = false;
+  addEventListener('pointerdown', (e) => {
+    if (page !== 'markets' || e.button > 0 || !overHero(e)) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, touch: e.pointerType === 'touch' };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const now = performance.now();
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.moved > 6) {
+      ring.drag(dx, drag.touch ? 0 : dy, (now - drag.t) / 1000);
+      ring.clearHover();
+      needsRender = true;
+    }
+    drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+  }, { passive: true });
+  const endDrag = (e) => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    dragged = drag.moved > 6;
+    ring.dragEnd();
+    drag = null;
+    needsRender = true;
+  };
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
   addEventListener('click', (e) => {
+    if (dragged) { dragged = false; return; }
     if (!overHero(e)) return;
+    if (ring.onTurret(e.clientX, e.clientY)) { ring.spin(); needsRender = true; return; }
     const coin = ring.pick(e.clientX, e.clientY);
     if (coin) location.hash = `#/coin/${encodeURIComponent(coin.symbol)}`;
   });
@@ -285,4 +321,23 @@ function boot(canvas, coins, wide) {
     paused = false;
     needsRender = true;
   });
+}
+
+/**
+ * The studio the scene's metal reflects: three.js's neutral room with four
+ * coloured softboxes added, one per wall. Reflections then carry colour, as a
+ * watch's polished case does under a shop's lights.
+ */
+function studio(room) {
+  const panel = (color, intensity, w, h, x, y, z, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    room.add(m);
+  };
+  panel('#4F7BFF', 9, 5, 3, -6.5, 4, 0, Math.PI / 2);   // sapphire, left
+  panel('#B05CFF', 7, 4, 3, 6.5, 3.5, -1, -Math.PI / 2); // amethyst, right
+  panel('#2FE6FF', 6, 4, 2, 0, 3, 6.5, Math.PI);         // cyan, behind the viewer
+  panel('#FFB24D', 7, 5, 2, 0, 5, -6.5, 0);               // amber, far wall
+  return room;
 }

@@ -606,7 +606,8 @@ export class CandleChart {
         const held = this.projMeta.held80;
         const note = typeof held === 'number' ? `80% range held ${held}% in tests` : '80% range';
         ctx.font = '600 11px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-        const tw = ctx.measureText(note).width, top = Math.max(14, y(end.p90) - 6);
+        // kept below the legend that sits over the chart's top edge
+        const tw = ctx.measureText(note).width, top = Math.min(main.h - 8, Math.max(60, y(end.p90) - 6));
         const nx = Math.min(this.plotW - 4, ex + 2);
         ctx.fillStyle = col.bg; ctx.globalAlpha = 0.82; ctx.fillRect(nx - tw - 8, top - 15, tw + 10, 17); ctx.globalAlpha = 1;
         ctx.fillStyle = col.forecast; ctx.fillText(note, nx - 3, top);

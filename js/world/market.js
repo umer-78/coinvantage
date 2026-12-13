@@ -25,10 +25,10 @@ import * as THREE from 'three';
 import { GLOW_POINTS_FRAG } from './glsl.js';
 import { tokenSize, gemFor, ripple, breadth, viewOf, candleBars, ema, arcAngle } from './mapping.js';
 
-const CHART_R = 13;        // the candle chart's arc
-const CHART_SPAN = 2.25;   // radians of arc the chart covers (about 129°)
+const CHART_R = 10.4;      // the candle chart's arc, just beyond the dial's minute track
+const CHART_SPAN = 1.75;   // radians of arc the chart covers (about 100°), so it fits behind the wheel
 const MAX_CANDLES = 72;
-const CHART_TOP = 6.0;     // the chart's highest price stands this high
+const CHART_TOP = 4.4;     // the chart's highest price stands this high (all of it in view above the wheel)
 const INTRO_S = 2.2;
 // the wheel, in world units
 const DISC_Y = 0.42;       // the pockets' floor
@@ -39,7 +39,7 @@ const BALL_R = 0.15;
 const BALL_TRACK = 4.8, BALL_POCKET = 2.92;
 const SPIN_S = 8, DROP_S = 2.4, REST_S = 7;
 
-export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, money, pct }) {
+export function createMarket({ envMap, quality, pixelRatio, anisotropy = 8 }, { coins, tip, money, pct }) {
   const q = quality();
   const scene = new THREE.Scene();
   const bg = new THREE.Color('#03050C');
@@ -52,8 +52,9 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const uTime = { value: 0 };
   const metal = new THREE.Color('#C9D3EA');     // platinum, for lines drawn in light
   const sapphire = new THREE.Color('#6B95FF');
-  const upColor = new THREE.Color('#22D3A0');
-  const downColor = new THREE.Color('#FF5C7A');
+  const upColor = new THREE.Color('#00F0B0');
+  const downColor = new THREE.Color('#FF3D72');
+  const violet = new THREE.Color('#A46BFF');
   const UP = new THREE.Vector3(0, 1, 0);
   const m4 = new THREE.Matrix4();
   const pos = new THREE.Vector3();
@@ -71,7 +72,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const lacquer = new THREE.MeshPhysicalMaterial({ color: '#060914', metalness: 0.15, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 });
   const blued = new THREE.MeshPhysicalMaterial({ color: '#3B6CFF', metalness: 1, roughness: 0.22, envMapIntensity: 1.4, emissive: '#0E2C99', emissiveIntensity: 0.5 });
   const ruby = new THREE.MeshPhysicalMaterial({ color: '#FF2D55', metalness: 0, roughness: 0.06, clearcoat: 1, emissive: '#6A0718', emissiveIntensity: 0.8 });
-  const pearl = new THREE.MeshPhysicalMaterial({ color: '#F7F8FC', metalness: 0, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.4, envMapIntensity: 1.4 });
+  const pearl = new THREE.MeshPhysicalMaterial({ color: '#F7F8FC', metalness: 0, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, iridescence: 1, iridescenceIOR: 1.8, envMapIntensity: 1.6 });
 
   // ---------------------------------------------------------------- the pockets: one per coin
   const caps = coins.map((c) => c.marketCap);
@@ -97,12 +98,12 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   scene.add(wheel);
 
   // the face of the wheel: pockets and number plates painted live, tickers set in the page's font
-  const TEX = q >= 2 ? 2048 : 1024;
+  const TEX = q >= 2 ? 4096 : 2048; // sharp on a 4K screen; a phone gets half
   const faceCanvas = document.createElement('canvas');
   faceCanvas.width = faceCanvas.height = TEX;
   const faceTex = new THREE.CanvasTexture(faceCanvas);
   faceTex.colorSpace = THREE.SRGBColorSpace;
-  faceTex.anisotropy = 8;
+  faceTex.anisotropy = anisotropy;
   const PX = TEX / 2 / PLATE_OUT;
   const css = (c, k) => `rgb(${Math.round(Math.min(1, c.r * k) * 255)}, ${Math.round(Math.min(1, c.g * k) * 255)}, ${Math.round(Math.min(1, c.b * k) * 255)})`;
   const sector = (g, c, r0, r1, a0, a1) => { g.beginPath(); g.arc(c, c, r1, a0, a1); g.arc(c, c, r0, a1, a0, true); g.closePath(); };
@@ -117,15 +118,16 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     const lin = new THREE.Color();
     items.forEach((it, i) => {
       const a0 = pocketAngle(i) - STEP / 2, a1 = a0 + STEP;
-      const lit = Math.max(it.hover, it === focus ? 1 : 0, it === restOn ? 0.45 : 0);
+      const lit = Math.max(it === focus ? 1 : 0, it === restOn ? 0.45 : 0);
       lin.copy(it.color);
       // the pocket: dark at the bottom, its colour toward the rim
       const grad = g.createRadialGradient(c, c, POCKET_IN * PX, c, c, POCKET_OUT * PX);
-      grad.addColorStop(0, css(lin, 0.14 + 0.16 * it.glow + 0.2 * lit));
-      grad.addColorStop(1, css(lin, 0.5 + 0.5 * it.glow + 0.35 * lit));
+      grad.addColorStop(0, css(lin, 0.2 + 0.12 * it.glow + 0.2 * lit));
+      grad.addColorStop(0.55, css(lin, 0.5 + 0.25 * it.glow + 0.25 * lit));
+      grad.addColorStop(1, css(lin, 0.74 + 0.26 * it.glow + 0.3 * lit));
       g.fillStyle = grad; sector(g, c, POCKET_IN * PX, POCKET_OUT * PX, a0, a1); g.fill();
       // the number plate: a deeper tone, lacquered
-      g.fillStyle = css(lin, 0.3 + 0.36 * it.glow + 0.4 * lit);
+      g.fillStyle = css(lin, 0.5 + 0.4 * it.glow + 0.4 * lit);
       sector(g, c, POCKET_OUT * PX, PLATE_OUT * PX, a0, a1); g.fill();
       // the ticker, upright toward the rim
       const mid = (a0 + a1) / 2, rText = ((POCKET_OUT + PLATE_OUT) / 2) * PX;
@@ -157,12 +159,21 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   // drawn again once the page's font has loaded, so the tickers are set in it
   document.fonts?.load?.('700 48px Archivo').then(() => { drawFace(); }).catch(() => {});
 
-  const faceGeo = new THREE.CircleGeometry(PLATE_OUT, 160);
+  const faceGeo = new THREE.CircleGeometry(PLATE_OUT, q >= 2 ? 256 : 128);
   faceGeo.rotateX(-Math.PI / 2);
   // lit from within like enamel, so the colours read whatever the light
-  const face = new THREE.Mesh(faceGeo, new THREE.MeshPhysicalMaterial({ color: '#202638', map: faceTex, emissive: '#FFFFFF', emissiveMap: faceTex, emissiveIntensity: 0.9, metalness: 0, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.35 }));
+  const face = new THREE.Mesh(faceGeo, new THREE.MeshPhysicalMaterial({ color: '#202638', map: faceTex, emissive: '#FFFFFF', emissiveMap: faceTex, emissiveIntensity: 0.82, metalness: 0, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.35 }));
   face.position.y = DISC_Y;
   wheel.add(face);
+
+  // the pocket you point at lights up: a glowing sector laid over it (cheaper than repainting the face)
+  const hoverGeo = new THREE.RingGeometry(POCKET_IN, PLATE_OUT, 2, 1, -STEP / 2, STEP);
+  hoverGeo.rotateX(-Math.PI / 2);
+  const hoverMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const hoverMesh = new THREE.Mesh(hoverGeo, hoverMat);
+  hoverMesh.position.y = DISC_Y + 0.01;
+  hoverMesh.renderOrder = 2;
+  wheel.add(hoverMesh);
 
   // the frets between the pockets, in rose gold
   const fretLen = POCKET_OUT - POCKET_IN;
@@ -176,7 +187,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
 
   // the turret: a polished cone rising to a spindle, crowned with a cross
   const turretProfile = [[POCKET_IN + 0.02, DISC_Y], [POCKET_IN - 0.05, DISC_Y + 0.08], [1.7, DISC_Y + 0.24], [1.05, DISC_Y + 0.42], [0.62, DISC_Y + 0.58], [0.4, DISC_Y + 0.7], [0.3, DISC_Y + 0.74], [0.24, DISC_Y + 1.3], [0.36, DISC_Y + 1.36], [0.24, DISC_Y + 1.44], [0.001, DISC_Y + 1.5]].map(([r, y]) => new THREE.Vector2(r, y));
-  const turret = new THREE.Mesh(new THREE.LatheGeometry(turretProfile, 96), roseGold);
+  const turret = new THREE.Mesh(new THREE.LatheGeometry(turretProfile, q >= 2 ? 192 : 96), roseGold);
   wheel.add(turret);
   const crossY = DISC_Y + 1.18;
   for (let k = 0; k < 4; k++) {
@@ -192,17 +203,18 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
 
   // the bowl the wheel turns in: a lacquered ball track sloping up to the bezel
   const bowlProfile = [[PLATE_OUT + 0.02, DISC_Y - 0.02], [PLATE_OUT + 0.12, DISC_Y + 0.04], [TRACK_OUT, DISC_Y + 0.42], [TRACK_OUT + 0.05, DISC_Y + 0.62], [BEZEL_R - 0.05, DISC_Y + 0.66], [BEZEL_R + 0.55, DISC_Y + 0.5], [BEZEL_R + 0.75, 0.02]].map(([r, y]) => new THREE.Vector2(r, y));
-  const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, 160), lacquer);
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, q >= 2 ? 288 : 144), lacquer);
   scene.add(bowl);
   const trackRing = new THREE.Mesh(new THREE.TorusGeometry(TRACK_OUT + 0.04, 0.035, 10, 200), roseGold);
   trackRing.rotation.x = Math.PI / 2;
   trackRing.position.y = DISC_Y + 0.46;
-  const bezel = new THREE.Mesh(new THREE.TorusGeometry(BEZEL_R + 0.18, 0.16, 24, 220), platinum);
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(BEZEL_R + 0.18, 0.16, q >= 2 ? 40 : 24, q >= 2 ? 360 : 200), platinum);
   bezel.rotation.x = Math.PI / 2;
   bezel.position.y = DISC_Y + 0.68;
   scene.add(trackRing, bezel);
   // twelve diamonds set in the bezel, one per hour
-  const gems = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', metalness: 0, roughness: 0, clearcoat: 1, envMapIntensity: 2.4, emissive: '#7A8BBF', emissiveIntensity: 0.25 }), 12);
+  const gemMat = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', metalness: 0, roughness: 0, clearcoat: 1, iridescence: 0.8, envMapIntensity: 2.6, emissive: '#9FB4FF', emissiveIntensity: 0.4 });
+  const gems = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.12, 0), gemMat, 12);
   for (let k = 0; k < 12; k++) {
     const a = (k * Math.PI) / 6;
     quat.setFromEuler(new THREE.Euler(0, a, 0));
@@ -220,7 +232,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   scene.add(dome);
 
   // the ball
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), pearl);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), pearl);
   scene.add(ball);
   const ballState = { phase: 'spin', start: 0, phi: Math.PI / 3, omega: 0, target: null, rhoStart: 0, rhoEnd: 0, rStart: BALL_TRACK };
 
@@ -299,7 +311,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   candleMat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       #if defined( USE_INSTANCING_COLOR ) || defined( USE_COLOR )
-        totalEmissiveRadiance += vColor.rgb * 0.42;
+        totalEmissiveRadiance += vColor.rgb * 0.62;
       #endif`);
   };
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -315,7 +327,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const grid = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat);
   const priceMat = new THREE.LineDashedMaterial({ color: metal, transparent: true, opacity: 0.7, dashSize: 0.35, gapSize: 0.22, depthWrite: false });
   const priceLine = new THREE.Line(new THREE.BufferGeometry(), priceMat);
-  const avgMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#9DB8FF'), transparent: true, opacity: 0.85 });
+  const avgMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#B9A4FF'), transparent: true, opacity: 0.95 });
   let avgLine = null;
   chart.add(grid, priceLine);
   let candles = [];
@@ -400,16 +412,18 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
         float a = atan(vWorld.z, vWorld.x);
         float px = fwidth(r) + 0.0005;
         // brushed rays that catch the light on two sides, as a sunburst dial does
-        float sheen = pow(abs(cos(a - 0.85)), 7.0) * 0.7 + pow(abs(cos(a + 2.25)), 12.0) * 0.35;
+        float sheenA = pow(abs(cos(a - 0.85)), 7.0), sheenB = pow(abs(cos(a + 2.25)), 10.0);
         float rays = fract(sin(floor(a * 720.0) * 12.9898) * 43758.5453) * 0.08;
-        vec3 blue = vec3(0.016, 0.032, 0.1), deep = vec3(0.004, 0.006, 0.02);
-        vec3 col = mix(blue, deep, smoothstep(4.0, 26.0, r)) * (0.55 + sheen * 0.7 + rays);
+        vec3 blue = vec3(0.02, 0.04, 0.14), deep = vec3(0.004, 0.006, 0.022);
+        vec3 col = mix(blue, deep, smoothstep(4.0, 28.0, r)) * (0.55 + rays);
+        // the sunburst catches coloured light: sapphire-cyan on one side, violet on the other
+        col += vec3(0.012, 0.05, 0.12) * sheenA * smoothstep(30.0, 8.0, r) + vec3(0.06, 0.015, 0.11) * sheenB * smoothstep(30.0, 8.0, r);
         // the minute track: two rings and sixty ticks
         float track = ring(r, 9.15, px) + ring(r, 9.85, px);
         float aw = min(fwidth(a), 0.004) * 30.0;
         float tick = smoothstep(1.0 - 0.006 - aw, 1.0 - 0.001, abs(cos(a * 30.0))) * step(9.15, r) * step(r, 9.85);
         col += uMetal * (track * 0.22 + tick * 0.26);
-        col += vec3(0.12, 0.17, 0.4) * 0.12 * exp(-r * r / 40.0);
+        col += vec3(0.16, 0.12, 0.5) * 0.1 * exp(-r * r / 30.0);
         float fade = smoothstep(40.0, 12.0, r);
         gl_FragColor = vec4(mix(uBg, col, fade), 1.0);
         #include <colorspace_fragment>
@@ -419,7 +433,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   // ---------------------------------------------------------------- data rising: emerald where the wheel rose, ruby where it fell
-  const DUST = q >= 2 ? 520 : q === 1 ? 300 : 160;
+  const DUST = q >= 2 ? 900 : q === 1 ? 420 : 200;
   const dustGeo = new THREE.BufferGeometry();
   const dPos = new Float32Array(DUST * 3), dSize = new Float32Array(DUST), dSeed = new Float32Array(DUST), dColor = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i += 1) {
@@ -437,7 +451,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const uSpeed = { value: 1 };
   const dustMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime, uSpeed, uPR: { value: pixelRatio() }, uOpacity: { value: 0.9 } },
+    uniforms: { uTime, uSpeed, uPR: { value: pixelRatio() }, uOpacity: { value: 1 } },
     vertexShader: /* glsl */ `
       attribute float aSize; attribute float aSeed; attribute vec3 aColor;
       uniform float uTime; uniform float uSpeed; uniform float uPR;
@@ -461,7 +475,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     const c = new THREE.Color();
     for (let i = 0; i < DUST; i += 1) {
       const k = dSeed[i];
-      c.copy(k < share * 0.85 ? upColor : k > 1 - (1 - share) * 0.85 ? downColor : sapphire);
+      c.copy(k < share * 0.8 ? upColor : k > 1 - (1 - share) * 0.8 ? downColor : k * 7 % 1 < 0.5 ? sapphire : violet);
       c.toArray(dColor, i * 3);
     }
     dustColor.needsUpdate = true;
@@ -479,6 +493,9 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const rimLight = new THREE.DirectionalLight('#8FB0FF', 0.35);
   rimLight.position.set(-6, 4, -8);
   scene.add(glint, cool, key, rimLight);
+  // two coloured lights circle the wheel, so the metal's reflections keep moving
+  const orbitLights = [new THREE.PointLight('#B05CFF', q >= 2 ? 22 : 14, 0, 2), new THREE.PointLight('#2FE6FF', q >= 2 ? 18 : 12, 0, 2)];
+  scene.add(...orbitLights);
 
   // ---------------------------------------------------------------- the view
   const raycaster = new THREE.Raycaster();
@@ -487,6 +504,10 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   const pointer = { x: 0, y: 0, sx: 0, sy: 0, px: -1, py: -1, moved: false, inside: false };
   let width = 1, height = 1, sideWidth = 0;
   let orbit = 0;
+  let spinVel = 0;     // the view's turn left over from a drag, radians a second
+  let tilt = 0;        // how far a drag has raised or lowered the view
+  let dragging = false;
+  let boost = 0;       // a tap on the turret spins the wheel faster for a while
   let hovered = null;
   let page = 'markets';
   const eye = new THREE.Vector3(), look = new THREE.Vector3();
@@ -517,7 +538,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
       // the Markets page: looking down at the wheel, a slow orbit nudged by the pointer
       const dist = portrait ? 27 : 25.5;
       const a = orbit + pointer.sx * 0.12;
-      goalEye.set(Math.sin(a) * dist, 10.8 + pointer.sy * 0.8, Math.cos(a) * dist);
+      goalEye.set(Math.sin(a) * dist, 10.8 + tilt + pointer.sy * 0.8, Math.cos(a) * dist);
       goalLook.set(0, 1.3, 0);
       return;
     }
@@ -583,6 +604,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
   // It runs the track against the wheel, slows, drops and settles in the
   // pocket of the day's biggest riser (or the open coin's), rests, and goes again.
   const W_SPEED = 0.2; // the wheel's turn, radians a second
+  let wheelAngle = 0.4;
   function targetPocket() {
     if (focus) return focus;
     let best = null;
@@ -650,7 +672,8 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     const follow = dt > 0 ? Math.min(1, dt * 3) : 1;
     pointer.sx += (pointer.x - pointer.sx) * follow;
     pointer.sy += (pointer.y - pointer.sy) * follow;
-    orbit += dt * 0.03;
+    // the slow orbit, plus whatever turn a drag left behind (it fades out)
+    if (!dragging) { orbit += dt * (0.03 + spinVel); spinVel *= Math.exp(-dt * 1.8); }
     // the build runs on the clock, not on the frame step: it finishes even
     // where nothing else moves on its own
     let building = false;
@@ -688,7 +711,12 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     // the wheel rises into place, then turns; the movement keeps time
     const rise = easeOut(Math.min(1, intro * 1.4));
     wheel.position.y = -(1 - rise) * 0.9;
-    wheel.rotation.y = still ? 0.4 : t * W_SPEED;
+    wheelAngle += still ? 0 : dt * (W_SPEED + boost);
+    boost *= Math.exp(-dt * 0.45);
+    wheel.rotation.y = still ? 0.4 : wheelAngle;
+    // the coloured lights circle the wheel, opposite each other
+    orbitLights.forEach((l, k) => { const a = t * 0.35 + k * Math.PI; l.position.set(Math.cos(a) * 7.5, 3.2 + Math.sin(t * 0.5 + k) * 0.8, Math.sin(a) * 7.5); });
+    gemMat.emissiveIntensity = 0.35 + 0.25 * Math.max(0, Math.sin(t * 2.3));
     cage.rotation.z = still ? 0.3 : -t * 0.35;
     balance.rotation.z = still ? 0 : Math.sin(t * Math.PI * 2 * 1.2) * 1.1;
     gearA.rotation.z = still ? 0 : t * 0.3;
@@ -707,7 +735,7 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
       if (Math.abs(it.hoverTo - it.hover) > 0.001) {
         it.hover += (it.hoverTo - it.hover) * ease;
         if (Math.abs(it.hoverTo - it.hover) <= 0.001) it.hover = it.hoverTo;
-        settling = faceDirty = true;
+        settling = true;
       }
       if (Math.abs(it.glowTo - it.glow) > 0.001 || !it.color.equals(it.colorTo)) {
         it.glow += (it.glowTo - it.glow) * ease;
@@ -719,6 +747,13 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     }
     // the face is a painted texture: repainted at most every tenth of a second while something changes
     if (faceDirty && (now - lastFace > 100 || !settling)) { drawFace(); faceDirty = false; lastFace = now; }
+    // the lit sector follows the pocket being pointed at
+    const lit = hovered || items.find((it) => it.hover > 0.01);
+    if (lit) {
+      hoverMesh.rotation.y = -pocketAngle(lit.cell);
+      hoverMat.color.copy(lit.colorTo).lerp(WHITE, 0.25);
+      hoverMat.opacity = 0.55 * lit.hover;
+    } else hoverMat.opacity = 0;
     if (hovered) { plateAt(hovered, pos); hovered.x = pos.x; hovered.y = pos.y; hovered.z = pos.z; }
     placeTip();
     return Boolean(glide) || building || settling;
@@ -822,9 +857,35 @@ export function createMarket({ envMap, quality, pixelRatio }, { coins, tip, mone
     clearHover() {
       setHover(null);
     },
+    /** A drag across the Markets headline turns the view around the wheel and tips it up or down. */
+    drag(dx, dy, dt) {
+      dragging = true;
+      const turn = -dx * 0.0055;
+      orbit += turn;
+      if (dt > 0) spinVel = Math.max(-2.5, Math.min(2.5, turn / dt)) * 0.6;
+      tilt = Math.max(-4.5, Math.min(5, tilt + dy * 0.02));
+    },
+    dragEnd() {
+      dragging = false;
+    },
+    /** True where the point is on the wheel's centre (the turret): a tap there spins the wheel. */
+    onTurret(x, y) {
+      ndc.set((x / width) * 2 - 1, -(y / height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      return raycaster.intersectObject(turret, false).length > 0;
+    },
+    /** Spins the wheel hard and sends the ball round again. */
+    spin() {
+      boost = 3.2;
+      const s = ballState;
+      const from = s.phase === 'spin' ? null : s.phase === 'rest' ? BALL_POCKET : Math.hypot(ball.position.x, ball.position.z);
+      s.start = uTime.value;
+      if (from !== null) { s.phase = 'spin'; s.rStart = from; restOn = null; faceDirty = true; }
+    },
   };
 }
 
+const WHITE = new THREE.Color('#ffffff');
 const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
