@@ -141,7 +141,47 @@ export function markets() {
 export async function findCoin(symbolOrId) {
   const list = await markets();
   const s = String(symbolOrId).toUpperCase();
-  return list.find((c) => c.symbol === s) || list.find((c) => c.id === symbolOrId) || null;
+  return list.find((c) => c.symbol === s) || list.find((c) => c.id === symbolOrId) || (dataStatus.demo ? null : await lookupCoin(s));
+}
+
+/**
+ * A coin outside the 250 largest: a page linked while it was in the list, or a
+ * ticker typed into search. It is looked up on its own (the largest coin with
+ * exactly that ticker), so its page still opens on live data instead of saying
+ * there is no such coin.
+ */
+export async function lookupCoin(sym) {
+  const s = String(sym || '').toUpperCase();
+  if (!/^[A-Z0-9.$-]{1,15}$/.test(s) && !/[^\x00-\x7F]/.test(s)) return null;
+  try {
+    const found = await getJson(`${CONFIG.COINGECKO}/search?query=${encodeURIComponent(s)}`, { ttl: 6e5, persist: true, key: `cg:search:${s}` });
+    const hits = (found?.coins || []).filter((c) => String(c.symbol || '').toUpperCase() === s)
+      .sort((a, b) => (a.market_cap_rank ?? 1e9) - (b.market_cap_rank ?? 1e9));
+    if (!hits.length) return null;
+    const raw = await getJson(`${CONFIG.COINGECKO}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(hits[0].id)}&sparkline=true&price_change_percentage=1h,24h,7d`, { ttl: 60e3, persist: true, key: `cg:one:${hits[0].id}` });
+    const row = Array.isArray(raw) && raw[0] ? fromGecko(raw[0]) : null;
+    if (!row || row.price === null || row.price === undefined) return null;
+    const set = await binanceSymbols();
+    const pair = `${row.symbol}USDT`;
+    return { ...row, binance: !isStable(row.symbol) && set.has(pair) ? pair : null };
+  } catch {
+    return exchangeOnlyCoin(s);
+  }
+}
+
+// With the market feed unreachable or rate-limited, a coin Binance trades
+// still opens on the exchange's own live figures (no market cap, said as —).
+async function exchangeOnlyCoin(s) {
+  try {
+    const set = await binanceSymbols();
+    const pair = `${s}USDT`;
+    if (isStable(s) || !set.has(pair)) return null;
+    const t = (await getTickers24h([pair]))[pair];
+    if (!(t?.price > 0)) return null;
+    return { id: s.toLowerCase(), symbol: s, name: s, image: '', rank: null, price: t.price, marketCap: null, volume24h: t.quoteVolume, change1h: null, change24h: t.change24h, change7d: null, high24h: t.high, low24h: t.low, circulatingSupply: null, ath: null, sparkline: [], source: 'binance', binance: pair };
+  } catch {
+    return null;
+  }
 }
 
 export async function getGlobal() {
@@ -224,7 +264,14 @@ export async function searchCoins(q) {
   if (!s) return [];
   const list = await markets().catch(() => []);
   const local = list.filter((c) => c.symbol.toLowerCase().startsWith(s) || c.name.toLowerCase().includes(s)).slice(0, 8);
-  return local;
+  if (local.length || s.length < 2 || dataStatus.demo) return local;
+  // nothing in the 250 largest: the wider list, so a smaller coin can still be opened
+  try {
+    const found = await getJson(`${CONFIG.COINGECKO}/search?query=${encodeURIComponent(s)}`, { ttl: 6e5, persist: true, key: `cg:search:${s.toUpperCase()}` });
+    return (found?.coins || []).slice(0, 8).map((c) => ({ id: c.id, symbol: String(c.symbol || '').toUpperCase(), name: c.name, image: c.thumb || c.large || '', rank: c.market_cap_rank }));
+  } catch {
+    return local;
+  }
 }
 
 // Keep the app on the exchange's clock, re-checked every 10 minutes.

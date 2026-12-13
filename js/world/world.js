@@ -22,7 +22,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { markets, isStable, getCandles } from '../api/market.js';
+import { markets, isStable, getCandles, findCoin } from '../api/market.js';
 import { money, pct } from '../format.js';
 import { createMarket } from './market.js';
 import { ringCoins, ringSize, tickerChange } from './mapping.js';
@@ -100,7 +100,7 @@ function boot(canvas, coins, wide) {
     wantChart = sym;
     try {
       const list = await markets().catch(() => []);
-      const coin = list.find((c) => String(c.symbol).toUpperCase() === sym) || sym;
+      const coin = list.find((c) => String(c.symbol).toUpperCase() === sym) || (await findCoin(sym).catch(() => null)) || sym;
       const { candles } = await getCandles(coin, '1h', 72);
       if (wantChart !== sym || !candles?.length) return;
       ring.setCandles(sym, candles);
