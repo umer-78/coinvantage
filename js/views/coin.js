@@ -826,7 +826,10 @@ export async function render(el, [symParam]) {
     // the summary reads the forecast, so redraw the signal card now it exists
     if (st.signal?.ok && !st.disposed && iv === st.interval) updateSignal();
     if (!fc.ok) { $('#fcCard', el).innerHTML = `<h3>AI forecast</h3><p class="muted">${esc(fc.reason)}</p>`; return; }
-    chart.setProjection(st.fcView.path, { leanRemoved: Boolean(st.fcView.leanRemoved), held80: held80(), seed: `${coin.symbol}:${iv}:${st.candles[st.candles.length - 1]?.t}` });
+    // the AI's predicted path, always drawn as a line, with how often its direction was right in tests
+    const aiPath = (st.fcView.leanRemoved ? st.fcView.rawPath : st.fcView.path)?.map((p) => p.p50);
+    const dirTest = TESTED_ACCURACY.recheck?.[iv];
+    chart.setProjection(st.fcView.path, { leanRemoved: Boolean(st.fcView.leanRemoved), held80: held80(), aiPath, dirHit: dirTest?.hit ?? null, seed: `${coin.symbol}:${iv}:${st.candles[st.candles.length - 1]?.t}` });
     drawForecastCard(st.fcView);
     if (st.tab === 'forecast' || st.tab === 'patterns') drawTab();
   }
@@ -1139,7 +1142,7 @@ export async function render(el, [symParam]) {
           <div>
             <h3 style="margin-bottom:6px">Price path forecast · next ${horizonText(st.interval, fc.horizon).replace(/^1 /, '')}</h3>
             <div id="fcChart"></div>
-            <p class="fine">Solid line = actual price. Shaded = the ranges that held half and 80% of outcomes in testing.${fc.leanRemoved ? ' No median line: the direction was not measured reliably on this chart, so the range is centred on today\'s price.' : ' Dashed = the median forecast.'}</p>
+            <p class="fine">Solid line = actual price. Shaded = the ranges that held half and 80% of outcomes in testing.${fc.leanRemoved ? ' The bright line is the AI\'s predicted path; its direction was right only about half the time in tests here, so the range is centred on today\'s price.' : ' The bright line is the AI\'s predicted path.'}</p>
           </div>
           <div class="stack">
             <div class="grid g3">
@@ -1188,7 +1191,8 @@ export async function render(el, [symParam]) {
       const band50 = [{ x: last.t, lo: last.c, hi: last.c }, ...fc.path.map((p) => ({ x: p.t, lo: p.p25, hi: p.p75 }))];
       lc.set([
         { name: 'Price', color: cssVar('--text'), data: hist.map((c) => ({ x: c.t, y: c.c })), width: 1.8 },
-        { name: fc.leanRemoved ? 'Middle of the range (no direction claimed)' : 'AI median forecast', color: accent, dash: true, data: [{ x: last.t, y: last.c }, ...fc.path.map((p) => ({ x: p.t, y: p.p50 }))], width: fc.leanRemoved ? 1.6 : 2.2 },
+        ...(fc.leanRemoved ? [{ name: 'Middle of the range', color: accent, dash: true, data: [{ x: last.t, y: last.c }, ...fc.path.map((p) => ({ x: p.t, y: p.p50 }))], width: 1.4 }] : []),
+        { name: `AI predicted path${typeof TESTED_ACCURACY.recheck?.[st.interval]?.hit === 'number' ? ` (direction right ${TESTED_ACCURACY.recheck[st.interval].hit}% in tests)` : ''}`, color: cssVar('--forecast') || accent, data: [{ x: last.t, y: last.c }, ...(fc.rawPath || fc.path).map((p) => ({ x: p.t, y: p.p50 }))], width: 2.6 },
       ], { bands: [{ color: accent, alpha: 0.1, data: bandPts }, { color: accent, alpha: 0.2, data: band50 }], divider: last.t, dividerLabel: 'now' });
       drawTimingChart(body);
       return;

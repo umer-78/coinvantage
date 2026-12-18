@@ -37,6 +37,8 @@ export function withoutLean(f, widen = 1) {
     range: Object.fromEntries(keys.filter((key) => Number.isFinite(end[key])).map((key) => [key, end[key]])),
     targetPrice: price, expectedReturnPct: 0,
     leanRemoved: true, rawExpectedReturnPct: f.expectedReturnPct, rawTargetPrice: f.targetPrice,
+    // the model's own most likely path, kept so the chart can draw it as a line beside its tested hit rate
+    rawPath: f.path.map((p) => ({ t: p.t, p50: p.p50 })),
     ...(widen !== 1 ? { rangeWiden: widen } : {}),
   };
 }

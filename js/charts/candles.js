@@ -160,9 +160,11 @@ export class CandleChart {
   }
   setMarkers(markers) { this.markers = markers || []; this.draw(); }
   /**
-   * The forecast to draw: its path of percentiles, and `meta.leanRemoved` when
-   * the direction was not measured reliably (then no median line is drawn: it
-   * would sit on today's price and read as "the price stays put").
+   * The forecast to draw: its path of percentiles; `meta.aiPath`, the model's
+   * most likely price at each step, drawn as the AI's predicted line with
+   * `meta.dirHit` (how often its direction was right in tests) beside it; and
+   * `meta.leanRemoved` when the range is centred on today's price because that
+   * direction was not reliable.
    */
   setProjection(p, meta = {}) {
     this.projection = p;
@@ -476,7 +478,10 @@ export class CandleChart {
     if (this.opts.keltner && ind.keltner) { inc(ind.keltner.upper); inc(ind.keltner.lower); }
     if (this.opts.donchian && ind.donchian) { inc(ind.donchian.upper); inc(ind.donchian.lower); }
     const proj = this.opts.projection && this.projection?.length ? this.projection : null;
-    if (proj && this.offset < proj.length + 2) for (const p of proj) { lo = Math.min(lo, p.p10); hi = Math.max(hi, p.p90); }
+    if (proj && this.offset < proj.length + 2) {
+      for (const p of proj) { lo = Math.min(lo, p.p10); hi = Math.max(hi, p.p90); }
+      for (const v of this.projMeta.aiPath || []) if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    }
     const pad = (hi - lo) * 0.06 || hi * 0.01;
     lo -= pad; hi += pad;
     const y = (v) => priceTop + ((hi - v) / (hi - lo)) * (priceBottom - priceTop);
@@ -593,24 +598,42 @@ export class CandleChart {
       }
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-      // the middle line: the median path when the forecast has a measured lean, otherwise the
-      // centre of the range drawn quieter (no direction is claimed, but the range still has a middle)
+      // the middle of the range, quietly: where today's price would sit with no direction claimed
       const centred = this.projMeta.leanRemoved;
-      ctx.strokeStyle = col.forecast; ctx.lineWidth = 2; ctx.setLineDash(centred ? [6, 4] : []);
-      ctx.beginPath(); ctx.moveTo(x0, y(p0)); shown.forEach((p, k) => ctx.lineTo(this.xOf(n + k), y(p.p50))); ctx.stroke();
-      ctx.setLineDash([]); ctx.lineWidth = 1;
-      // where the forecast ends: a marker and, in words, what the range has done in tests
+      const ai = Array.isArray(this.projMeta.aiPath) && this.projMeta.aiPath.length === proj.length ? this.projMeta.aiPath : null;
+      if (centred || !ai) {
+        ctx.strokeStyle = col.accent; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(x0, y(p0)); shown.forEach((p, k) => ctx.lineTo(this.xOf(n + k), y(p.p50))); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      // the AI's predicted path: its most likely price at each step, drawn as a solid line with a soft glow
+      const path = ai || shown.map((p) => p.p50);
+      const pts = shown.map((_, k) => [this.xOf(n + k), y(path[k])]);
+      ctx.save();
+      ctx.shadowColor = col.forecast; ctx.shadowBlur = 10;
+      ctx.strokeStyle = col.forecast; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y(p0)); pts.forEach(([px, py]) => ctx.lineTo(px, py)); ctx.stroke();
+      ctx.restore();
+      ctx.lineWidth = 1;
+      // where it ends: a marker, the predicted price, and in words how far it can be trusted
       if (this.projReveal >= 1) {
-        const end = shown[shown.length - 1], ex = this.xOf(n + shown.length - 1), ey = y(end.p50);
-        ctx.fillStyle = col.forecast; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, Math.PI * 2); ctx.fill();
-        const held = this.projMeta.held80;
-        const note = typeof held === 'number' ? `80% range held ${held}% in tests` : '80% range';
+        const end = shown[shown.length - 1], [ex, ey] = pts[pts.length - 1];
+        ctx.fillStyle = col.forecast; ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col.bg; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1;
+        const hit = this.projMeta.dirHit, held = this.projMeta.held80;
+        const notes = [
+          `AI predicted path${typeof hit === 'number' ? `: direction right ${hit}% in tests` : ''}`,
+          typeof held === 'number' ? `80% range held ${held}% in tests` : '80% range',
+        ];
         ctx.font = '600 11px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
         // kept below the legend that sits over the chart's top edge
-        const tw = ctx.measureText(note).width, top = Math.min(main.h - 8, Math.max(60, y(end.p90) - 6));
+        const top = Math.min(main.h - 26, Math.max(60, y(end.p90) - 22));
         const nx = Math.min(this.plotW - 4, ex + 2);
-        ctx.fillStyle = col.bg; ctx.globalAlpha = 0.82; ctx.fillRect(nx - tw - 8, top - 15, tw + 10, 17); ctx.globalAlpha = 1;
-        ctx.fillStyle = col.forecast; ctx.fillText(note, nx - 3, top);
+        notes.forEach((note, k) => {
+          const tw = ctx.measureText(note).width, ty = top + k * 17;
+          ctx.fillStyle = col.bg; ctx.globalAlpha = 0.84; ctx.fillRect(nx - tw - 8, ty - 15, tw + 10, 17); ctx.globalAlpha = 1;
+          ctx.fillStyle = k === 0 ? col.forecast : col.accent; ctx.fillText(note, nx - 3, ty);
+        });
         ctx.textBaseline = 'middle';
       }
     }
@@ -667,7 +690,8 @@ export class CandleChart {
     if (proj && this.projReveal >= 1) {
       const end = proj[proj.length - 1];
       for (const key of ['p90', 'p10']) if (Number.isFinite(end[key])) tags.push({ y: y(end[key]), text: fmtPrice(end[key]), color: col.accent, ink: col.accentInk, rank: 2 });
-      if (Number.isFinite(end.p50) && !this.projMeta.leanRemoved) tags.push({ y: y(end.p50), text: fmtPrice(end.p50), color: col.forecast, ink: col.bg, rank: 2 });
+      const aiEnd = Array.isArray(this.projMeta.aiPath) ? this.projMeta.aiPath[this.projMeta.aiPath.length - 1] : end.p50;
+      if (Number.isFinite(aiEnd)) tags.push({ y: y(aiEnd), text: fmtPrice(aiEnd), color: col.forecast, ink: col.bg, rank: 2 });
     }
     tags.push({ y: y(lastC.c), text: fmtPrice(lastC.c), color: lastC.c >= lastC.o ? col.up : col.down, solid: true, rank: 3 });
     const shownTags = layoutTags(tags.filter((tg) => tg.y >= 0 && tg.y <= main.h), main.h);

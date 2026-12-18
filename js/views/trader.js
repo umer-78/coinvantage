@@ -1196,7 +1196,9 @@ export async function render(el) {
     $('#useBest', m.el).addEventListener('click', () => {
       f.interval.value = best.iv;
       f.querySelector('input[name="strategy"][value="tested"]').checked = true;
-      f.ownRules.checked = true;
+      // the published result is the shared rules: each coin's own rules did
+      // worse in the walk-forward check, so the best tested setup leaves them off
+      f.ownRules.checked = false;
       // exactly what the published test ran: its risk, position limits and coins
       f.riskPct.value = DEFAULT_CONFIG.riskPct;
       f.maxPositions.value = DEFAULT_CONFIG.maxPositions;
