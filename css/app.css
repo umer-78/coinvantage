@@ -327,6 +327,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .coin-layout, .chat { grid-template-columns: minmax(0, 1fr); }
   .coin-layout { grid-template-areas: "chart" "side" "tabs"; grid-template-rows: auto; }
   .global-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .global-strip > .stat:nth-child(5) { grid-column: span 2; }
   .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
@@ -339,6 +340,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .banner { margin: 10px 16px 0; }
   .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
   .global-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .global-strip > .stat:nth-child(5) { grid-column: 1 / -1; }
   .chart-box { height: 420px; }
   .treemap { height: 420px; }
   .bottombar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }

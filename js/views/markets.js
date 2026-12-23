@@ -17,7 +17,7 @@ export async function render(el) {
     <div class="global-strip" id="globalStrip">${Array.from({ length: 5 }, () => `<div class="card">${skeleton(2, 16)}</div>`).join('')}</div>
     <div class="grid g4" style="margin-bottom:14px">
       <div class="card"><div class="card-h"><h3>Fear &amp; Greed</h3><span class="fine" id="fngDate"></span></div><div id="fng">${skeleton(3)}</div></div>
-      <div class="card"><div class="card-h"><h3>Trending</h3></div><div class="hl-list" id="trending">${skeleton(5)}</div></div>
+      <div class="card"><div class="card-h"><h3 id="trendTitle">Trending</h3></div><div class="hl-list" id="trending">${skeleton(5)}</div></div>
       <div class="card"><div class="card-h"><h3>Top gainers <span class="fine">24h</span></h3></div><div class="hl-list" id="gainers">${skeleton(5)}</div></div>
       <div class="card"><div class="card-h"><h3>Top losers <span class="fine">24h</span></h3></div><div class="hl-list" id="losers">${skeleton(5)}</div></div>
     </div>
@@ -64,7 +64,7 @@ export async function render(el) {
           <td class="c24">${changeHtml(r.change24h)}</td>
           <td class="hide-m">${changeHtml(r.change7d)}</td>
           <td class="hide-p">${compact(r.marketCap)}</td>
-          <td class="hide-m hide-t">${compact(r.volume24h)}</td>
+          <td class="hide-m hide-t">${r.volume24h > 0 ? compact(r.volume24h) : '<span class="muted" title="No reported trading volume">—</span>'}</td>
           <td class="hide-m hide-t">${sparkline(r.sparkline, { w: 128, h: 38 })}</td>
         </tr>`).join('')}</tbody></table></div>
       ${rows.length > state.limit ? `<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="more">Show more (${rows.length - state.limit})</button></div>` : ''}`;
@@ -114,7 +114,7 @@ export async function render(el) {
     const card = (k, v, s = '') => `<div class="card stat"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
     $('#globalStrip', el).innerHTML = [
       card('Total market cap', compact(g.totalMarketCap), `${changeHtml(g.marketCapChange24h)} <span class="muted">24h</span>`),
-      card('24h volume', compact(g.totalVolume), '<span class="muted">all exchanges</span>'),
+      card('24h volume', g.totalVolume > 0 ? compact(g.totalVolume) : '—', `<span class="muted">${g.volumeScope === 'listed' ? 'top 250 coins' : g.totalVolume > 0 ? 'all exchanges' : 'not reported right now'}</span>`),
       card('BTC dominance', pct(g.btcDominance, 1, false), '<span class="muted">share of market cap</span>'),
       card('ETH dominance', pct(g.ethDominance, 1, false), '<span class="muted">share of market cap</span>'),
       card('Coins tracked', g.activeCryptocurrencies?.toLocaleString('en-US') ?? '—', g.markets ? `<span class="muted">${g.markets.toLocaleString('en-US')} markets</span>` : ''),
@@ -146,8 +146,13 @@ export async function render(el) {
       return;
     }
     if (disposed) return;
+    const derived = t.some((c) => c.derived);
+    $('#trendTitle', el).innerHTML = derived ? 'Most active <span class="fine">24h</span>' : t.some((c) => c.demo) ? 'Trending <span class="fine">sample</span>' : 'Trending';
     $('#trending', el).innerHTML = t.slice(0, 5).map((c) => listRow(c, changeHtml(c.change24h))).join('') || '<p class="muted">No data</p>';
+    // The trending feed was rate-limited: ask again once it has cooled down.
+    if (derived && !trendRetry) trendRetry = setTimeout(loadTrending, 30e3);
   };
+  let trendRetry = null;
 
   loadMarkets(); loadGlobal(); loadFng(); loadTrending();
 
@@ -170,5 +175,5 @@ export async function render(el) {
   };
   window.addEventListener('cv:tickers', onTick);
   const refresh = setInterval(loadMarkets, 90e3);
-  return () => { disposed = true; window.removeEventListener('cv:tickers', onTick); clearInterval(refresh); };
+  return () => { disposed = true; window.removeEventListener('cv:tickers', onTick); clearInterval(refresh); clearTimeout(trendRetry); };
 }
