@@ -40,8 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       # The runner's own Google Chrome: installing Playwright's browser with its
@@ -62,9 +62,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -79,7 +79,7 @@ jobs:
         run: |
           { echo '### Trader rules'; echo '```'; grep -v '^JSON' trader-rules.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: evaluation
           path: trader-rules.txt
@@ -89,9 +89,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -110,7 +110,7 @@ jobs:
         run: |
           { echo '### Coin selection'; echo '```'; grep -v '^JSON' selection.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: selection
           path: selection.txt
@@ -120,9 +120,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -140,7 +140,7 @@ jobs:
         run: |
           { echo '### AI trader, walk-forward by chart'; echo '```'; grep -v '^JSON' trader-folds.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: trader-folds
           path: trader-folds.txt
@@ -153,9 +153,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -172,7 +172,7 @@ jobs:
         run: |
           { echo '### AI trader exits, walk-forward by chart'; echo '```'; grep -v '^JSON' exits.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: exits
           path: exits.txt
@@ -185,9 +185,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -214,7 +214,7 @@ jobs:
           { echo '### Volatility estimate'; echo '```'; grep -v '^JSON' volatility.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           { echo '### Time of day'; echo '```'; grep -v '^JSON' seasonal.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bands
           path: |
@@ -229,9 +229,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -251,7 +251,7 @@ jobs:
         run: |
           { echo '### Outside data'; echo '```'; grep -v '^JSON' external.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: external
           path: external.txt
@@ -263,9 +263,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -282,7 +282,7 @@ jobs:
         run: |
           { echo '### Momentum and reversal across coins'; echo '```'; grep -v '^JSON' momentum.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: momentum
           path: momentum.txt
@@ -297,9 +297,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -330,7 +330,7 @@ jobs:
         run: |
           { echo '### Signal and trade plan'; echo '```'; cat signals.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: signals
           path: signals.txt
@@ -342,9 +342,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -367,7 +367,7 @@ jobs:
         run: |
           { echo '### Timing, history match, cross-coin model'; echo '```'; cat timing.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: timing
           path: timing.txt
@@ -379,15 +379,15 @@ jobs:
     if: github.event_name == 'schedule' || inputs.job == 'engine' || inputs.job == 'all'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Download candles
         env:
           PLAN: '{"1s":2500,"5s":2500,"10s":1500,"1m":4000,"5m":4000,"15m":4000,"1h":4000,"4h":3500,"1d":2200,"1w":1000}'
         run: node tools/fetch-klines.mjs klines.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: engine-klines
           path: klines.json
@@ -400,16 +400,16 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: engine-klines
       - name: Forecasts made walk-forward
         run: node tools/evaluate-engine.mjs klines.json ${{ matrix.shard }} 20 out-${{ matrix.shard }}.json 10
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: engine-out-${{ matrix.shard }}
           path: out-${{ matrix.shard }}.json
@@ -418,18 +418,18 @@ jobs:
     needs: engine
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: engine-out-*
           merge-multiple: true
       - name: Hit rate, baseline and direction trust per chart
         run: node tools/report-engine.mjs out-*.json | tee engine.txt
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: engine-klines
 
@@ -445,7 +445,7 @@ jobs:
         run: |
           { echo '### Forecast re-check on fresh candles'; echo '```'; grep -v '^JSON' engine.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           { echo '### Learned blend'; echo '```'; cat learning.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: engine-report
           path: |
