@@ -185,6 +185,17 @@ async function exchangeOnlyCoin(s) {
 }
 
 export async function getGlobal() {
+  const g = await fetchGlobal();
+  // A missing or zero 24h volume reads as a broken page. When the feed has
+  // none, show the summed volume of the listed coins and label it as such.
+  if (!(g.totalVolume > 0)) {
+    const v = listedVolume(cachedMarkets());
+    return { ...g, totalVolume: v, volumeScope: v ? 'listed' : null };
+  }
+  return g;
+}
+
+async function fetchGlobal() {
   try {
     const { data } = await stale(getJson(`${CONFIG.COINGECKO}/global`, { ttl: 120e3, persist: true, key: 'cg:global' }));
     return {
@@ -220,8 +231,34 @@ export async function getTrending() {
       price: item.data?.price ?? null, change24h: item.data?.price_change_percentage_24h?.usd ?? null,
     }));
   } catch {
-    return demo.demoTrending().map((t) => ({ ...t, image: null }));
+    // CoinGecko's free tier answers a burst of first-visit requests with 429.
+    // The list used to fall back to the built-in demo coins, so the card showed
+    // invented moves next to live prices. It now ranks the live market rows by
+    // turnover (24h volume against market cap) instead and says so.
+    const live = await activeFromMarkets().catch(() => []);
+    if (live.length) return live;
+    return demo.demoTrending().map((t) => ({ ...t, image: null, demo: true }));
   }
+}
+
+/** The most actively traded coins right now, from the live market rows. */
+export function mostActive(rows, n = 8) {
+  return (rows || [])
+    .filter((r) => r && r.source !== 'demo' && !isStable(r.symbol) && r.volume24h > 2e7 && r.marketCap > 0 && Number.isFinite(r.change24h))
+    .map((r) => ({ r, turnover: r.volume24h / r.marketCap }))
+    .sort((a, b) => b.turnover - a.turnover)
+    .slice(0, n)
+    .map(({ r }) => ({ id: r.id, symbol: r.symbol, name: r.name, image: r.image, rank: r.rank, price: r.price, change24h: r.change24h, derived: true }));
+}
+
+async function activeFromMarkets() {
+  return mostActive(cachedMarkets() || await markets());
+}
+
+/** Sum of the listed coins' 24h volume, for when the global feed has none. */
+export function listedVolume(rows) {
+  const total = (rows || []).filter((r) => r && r.source !== 'demo').reduce((s, r) => s + (r.volume24h > 0 ? r.volume24h : 0), 0);
+  return total > 0 ? total : null;
 }
 
 /**
