@@ -348,7 +348,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .bottombar .on { color: var(--accent); }
   .chat-box { height: calc(100vh - 230px); }
   .msg { max-width: 94%; }
-  .foot { padding-bottom: 96px; }
+  .foot { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
   h1 { font-size: 24px; }
   .coin-head .price { font-size: 28px; }
   .hide-m { display: none !important; }
