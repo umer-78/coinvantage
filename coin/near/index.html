@@ -10,11 +10,9 @@
        pinned CDN may run code, and the page may talk only to the hosts listed
        under connect-src (the exchanges, the app's backend, the model files and
        the AI services it supports). Forms cannot post off-site. Inline styles
-       still work; inline SCRIPTS do not, which is the attack this closes. The
-       one inline script (the import map) is allowed by its exact hash: change
-       it and you must update the hash. Framing is refused by the server where
+       still work; inline SCRIPTS do not, which is the attack this closes. Framing is refused by the server where
        it can send headers; GitHub Pages cannot, and a meta tag cannot either. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gGBMy7aDnHeWxwjS1IWbYtRJ6eGNvL5bC7uZgb9+vrE=' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' blob: data: https://api.coingecko.com https://api.coinpaprika.com https://api.alternative.me https://open.er-api.com https://data-api.binance.vision https://api.binance.com https://fapi.binance.com wss://data-stream.binance.vision wss://stream.binance.com:9443 wss://fstream.binance.com https://api.gateio.ws wss://api.gateio.ws https://api.huobi.pro wss://api.huobi.pro https://www.okx.com wss://ws.okx.com https://api.bybit.com https://api.exchange.coinbase.com https://api.kraken.com https://api.gemini.com https://api.crypto.com https://api.bitget.com https://ethereum-rpc.publicnode.com https://bsc-rpc.publicnode.com https://polygon-bor-rpc.publicnode.com https://api.mainnet-beta.solana.com https://mempool.space https://blockstream.info https://cjpljmzustvgsmueqese.supabase.co wss://cjpljmzustvgsmueqese.supabase.co https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com http://localhost:* http://127.0.0.1:* https://api.openai.com https://api.groq.com https://openrouter.ai https://api.together.xyz https://api.mistral.ai https://api.deepseek.com https://generativelanguage.googleapis.com; media-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' blob: data: https://api.coingecko.com https://api.coinpaprika.com https://api.alternative.me https://open.er-api.com https://data-api.binance.vision https://api.binance.com https://fapi.binance.com wss://data-stream.binance.vision wss://stream.binance.com:9443 wss://fstream.binance.com https://api.gateio.ws wss://api.gateio.ws https://api.huobi.pro wss://api.huobi.pro https://www.okx.com wss://ws.okx.com https://api.bybit.com https://api.exchange.coinbase.com https://api.kraken.com https://api.gemini.com https://api.crypto.com https://api.bitget.com https://ethereum-rpc.publicnode.com https://bsc-rpc.publicnode.com https://polygon-bor-rpc.publicnode.com https://api.mainnet-beta.solana.com https://mempool.space https://blockstream.info https://cjpljmzustvgsmueqese.supabase.co wss://cjpljmzustvgsmueqese.supabase.co https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com http://localhost:* http://127.0.0.1:* https://api.openai.com https://api.groq.com https://openrouter.ai https://api.together.xyz https://api.mistral.ai https://api.deepseek.com https://generativelanguage.googleapis.com; media-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#05070E">
   <meta name="color-scheme" content="dark">
@@ -26,7 +24,7 @@
   <meta property="og:image" content="https://umer-78.github.io/coinvantage/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="CoinVantage: a 3D candlestick chart of Bitcoin behind a gold coin, with the largest coins as tokens on a trading grid">
+  <meta property="og:image:alt" content="CoinVantage: a 3D wheel whose pockets are the largest coins, lit green or red by their day, beside the words Crypto prices today">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://umer-78.github.io/coinvantage/coin/near/">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -41,9 +39,6 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://data-api.binance.vision">
   <link rel="preconnect" href="https://api.coingecko.com">
-  <!-- three.js for the 3D world behind the page (js/world/). The CSP allows this
-       one inline script by its hash: change the map and you must update the hash. -->
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
   <link rel="stylesheet" href="css/app.css">
   <!-- The app shell's modules, fetched in parallel (tools/build-deps.mjs). -->
   <!-- modulepreload:start -->
@@ -64,10 +59,12 @@
   <link rel="modulepreload" href="js/lib/cloudsync.js">
   <link rel="modulepreload" href="js/lib/demo.js">
   <link rel="modulepreload" href="js/lib/indicators.js">
+  <link rel="modulepreload" href="js/lib/nav.js">
   <link rel="modulepreload" href="js/lib/pooled.js">
   <link rel="modulepreload" href="js/lib/predict.js">
   <link rel="modulepreload" href="js/lib/selfimprove.js">
   <link rel="modulepreload" href="js/lib/signals.js">
+  <link rel="modulepreload" href="js/search.js">
   <link rel="modulepreload" href="js/store.js">
   <link rel="modulepreload" href="js/ui.js">
   <!-- modulepreload:end -->
@@ -99,15 +96,16 @@
         </a>
         <div class="search" id="search" role="search">
           <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <label class="sr-only" for="searchInput">Search coins by name or ticker</label>
-          <input id="searchInput" type="search" placeholder="Search coin (BTC, Ethereum…)" autocomplete="off" spellcheck="false" maxlength="40">
+          <label class="sr-only" for="searchInput">Search coins and pages</label>
+          <input id="searchInput" type="search" placeholder="Search coins and pages" autocomplete="off" spellcheck="false" maxlength="40">
+          <kbd id="searchKey" aria-hidden="true">Ctrl K</kbd>
           <div class="search-results" id="searchResults" hidden></div>
         </div>
         <label class="sr-only" for="curSel">Display currency</label>
         <select class="mini-sel" id="curSel"></select>
         <button class="btn sm" id="accountBtn" aria-label="Account" type="button"></button>
       </header>
-      <div id="banner"></div>
+      <div id="banner"><div id="notices"></div></div>
       <div class="ticker" id="ticker" role="region" aria-label="Live prices"></div>
       <main id="view" tabindex="-1">
         <section class="card seo-intro"><h1>NEAR Protocol (NEAR) price, chart and AI forecast</h1><p class="lede">The live NEAR price and candlestick chart come from Binance. When you open the page the app trains its forecast models on NEAR's own candles, in your browser, and shows the price range they give for the next candles, the indicators and the AI trader's signal for NEAR.</p><p>Its price range is measured: the 80% range held 75.5–81.3% of the time across about 568,000 tests on 106 coins.</p><p>No model has beaten chance at calling which way price goes next, so the page never presents a direction as a buy or sell call.</p>

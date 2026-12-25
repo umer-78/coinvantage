@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { OUT, sourceHash } from '../tools/build-world.mjs';
 import { ringCoins, ringSize, tokenSize, gemFor, GEMS, FLAT_PCT, ripple, breadth, tickerChange, viewOf, VIEWS, candleBars, ema, arcAngle } from '../js/world/mapping.js';
 
 const coin = (symbol, marketCap, change24h = 0, price = 1) => ({ symbol, marketCap, change24h, price });
@@ -91,16 +91,16 @@ test('every page has a view of the world; the Markets page orbits live', () => {
   for (const v of [...Object.values(VIEWS).filter(Boolean), other]) assert.ok(v[1] >= 20, `distance ${v[1]}`);
 });
 
-test('the page shell loads three.js through an import map the CSP allows by its hash, before any module', () => {
+test('the 3D world comes with the site, in one built file, and no inline script is allowed', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const map = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
-  assert.ok(map, 'an import map');
-  const hash = createHash('sha256').update(map[1]).digest('base64');
   const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
-  assert.ok(csp.includes(`'sha256-${hash}'`), 'the CSP names the import map by its hash');
-  const imports = JSON.parse(map[1]).imports;
-  assert.match(imports.three, /^https:\/\/cdn\.jsdelivr\.net\/npm\/three@\d+\.\d+\.\d+\//, 'a pinned version');
-  assert.ok(html.indexOf('type="importmap"') < html.indexOf('rel="modulepreload"'), 'the map comes before the first module is fetched');
-  assert.equal((html.match(/<script(?![^>]*type="(?:importmap|module|application\/ld\+json)")[^>]*>/g) || []).length, 0, 'no other inline script');
+  assert.ok(!/importmap/.test(html), 'no import map');
+  assert.ok(!/sha256-|script-src[^;]*'unsafe-inline'/.test(csp), 'no inline script is let through');
+  assert.equal((html.match(/<script(?![^>]*(?:src=|type="application\/ld\+json"))[^>]*>/g) || []).length, 0, 'none is on the page');
   assert.match(html, /<canvas id="world" aria-hidden="true"><\/canvas>/);
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /import\('\.\/world\/world\.min\.js'\)/);
+  const built = readFileSync(OUT, 'utf8');
+  assert.ok(built.startsWith(`// Built from js/world/*.js by tools/build-world.mjs: do not edit. Sources ${sourceHash()}\n`), 'js/world/ changed: run node tools/build-world.mjs');
+  assert.deepEqual([...built.matchAll(/from\s*"([^"]+)"/g)].map((m) => m[1]).filter((x) => /^[./]|^https?:/.test(x)).sort(), ['../api/market.js', '../format.js'], 'it loads nothing else');
 });

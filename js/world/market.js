@@ -502,7 +502,7 @@ export function createMarket({ envMap, quality, pixelRatio, anisotropy = 8 }, { 
   const ndc = new THREE.Vector2();
   const label = tipParts(tip);
   const pointer = { x: 0, y: 0, sx: 0, sy: 0, px: -1, py: -1, moved: false, inside: false };
-  let width = 1, height = 1, sideWidth = 0;
+  let width = 1, height = 1, sideWidth = 0, stage = null;
   let orbit = 0;
   let spinVel = 0;     // the view's turn left over from a drag, radians a second
   let tilt = 0;        // how far a drag has raised or lowered the view
@@ -517,7 +517,7 @@ export function createMarket({ envMap, quality, pixelRatio, anisotropy = 8 }, { 
   let placed = false;
 
   // The scene stands in the part of the screen the page leaves open: right of
-  // the sidebar, and on the Markets page above its headline. Elsewhere it sits
+  // the sidebar, and on the Markets page beside its headline (above it on a phone). Elsewhere it sits
   // low, behind the panels, so nothing bright stands behind a page's opening words.
   function frame() {
     const w = width, h = height;
@@ -525,8 +525,9 @@ export function createMarket({ envMap, quality, pixelRatio, anisotropy = 8 }, { 
     camera.aspect = w / h;
     camera.fov = wide ? 34 : w / h < 0.8 ? 58 : 44;
     const home = page === 'markets';
-    const x = -sideWidth / 2 - (wide ? w * (home ? 0.17 : 0.12) : 0);
-    const y = home ? h * (wide ? 0.09 : 0.14) : -h * 0.04;
+    // the point looked at is a little above the wheel's face, hence the 5%
+    const x = home && stage ? w / 2 - stage.x : -sideWidth / 2 - (wide ? w * 0.12 : 0);
+    const y = home ? h / 2 - (stage ? stage.y - h * 0.05 : h * 0.32) : -h * 0.04;
     camera.setViewOffset(w, h, x, y, w, h);
     camera.updateProjectionMatrix();
   }
@@ -765,7 +766,8 @@ export function createMarket({ envMap, quality, pixelRatio, anisotropy = 8 }, { 
     update,
     get gliding() { return Boolean(glide); },
     get chartSymbol() { return chartSymbol; },
-    resize(w, h, side = 0) {
+    resize(w, h, side = 0, at = null) {
+      stage = at;
       width = w;
       height = h;
       sideWidth = side;

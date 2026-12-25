@@ -1,7 +1,7 @@
 // The automatic AI trader, running on simulated money.
 import { markets, getCandles, isStable, isTestedSource, findCoin, INTERVAL_MS, knownVenue, findVenue } from '../api/market.js';
 import { liveBrake, liveBrakeText } from '../lib/autotrader.js';
-import { newState, rescaleAccount, stats, equity, closeManual, recordRealTrade, DEFAULT_CONFIG, PULLBACK_RSI, CHART_TESTED, rulesForChart, rulesInWords, PER_COIN_RULES, CUSTOM_DEFAULT, TRADER_CHARTS, MAX_COINS, TESTED_COINS, bestTestedChart, earningsByChart, settingsWarnings, backtestSettings, expectedYield, PAPER_NOTICE, DEMO_NOTICE, REAL_NOTICE, logCheck, VOL_SCALE } from '../lib/autotrader.js';
+import { newState, rescaleAccount, stats, equity, openManual, closeManual, recordRealTrade, DEFAULT_CONFIG, PULLBACK_RSI, CHART_TESTED, rulesForChart, rulesInWords, PER_COIN_RULES, CUSTOM_DEFAULT, TRADER_CHARTS, MAX_COINS, TESTED_COINS, bestTestedChart, earningsByChart, settingsWarnings, backtestSettings, expectedYield, PAPER_NOTICE, DEMO_NOTICE, REAL_NOTICE, logCheck, VOL_SCALE } from '../lib/autotrader.js';
 import { reviewTrades, activeLessons, diagnose, MIN_TRADES } from '../lib/tradelearn.js';
 import { configFrom, ownRulesOn as ownRulesFor, runConfig, heldOffList, backfillNeeds, checkAccount, reviewStep } from '../lib/traderrun.js';
 import { learningPass } from '../lib/learnpass.js';
@@ -37,7 +37,7 @@ const AUTO_KEY = 'traderAutoStarted';
 const LESSONS_KEY = 'traderLessons';   // the self-review's changelog
 const AUTOLEARN_KEY = 'traderAutoLearn';
 
-export async function render(el) {
+export async function render(el, [wanted] = []) {
   // prices: newest known price per coin. priceFrom says where it came from
   // (a live tick, or the latest candle when no tick has arrived yet).
   const st = { disposed: false, charts: [], prices: {}, priceFrom: {}, running: false, noExchange: [], hold: {} };
@@ -126,28 +126,60 @@ export async function render(el) {
   const tradable = all.filter((c) => !isStable(c.symbol)).slice(0, 60);
 
   el.innerHTML = `
-    <div class="page-head">
+    <div class="page-head trade-head">
       <div><h1>Trading</h1>
-        <p>Three accounts, side by side: the demo trades you place yourself, the trades you really made, and the AI running the strategy on its own. Only the real account involves real money — CoinVantage never places an order and holds no keys.</p>
-        <div class="callout warn mt" role="note"><b>${icon('info', 14)} Simulation, not a path to profit</b><p>The demo and AI accounts trade simulated money on live prices. Orders fill at the candle's price with modelled fees; real orders also pay spread and slippage, can fill partly or not at all, and exchanges can go down mid-move. In walk-forward tests the rules have lost money in some periods and simply holding has sometimes done better: the figures below show both, with the worst drop. Treat a result here as evidence about the rules, not an expected return. Not financial advice. <a class="acc" href="#/learn">How the rules are tested →</a></p></div>
-        <details class="mt"><summary class="fine" style="cursor:pointer">What each account and strategy means</summary>
+        <p>Practise with simulated money, keep a record of the trades you really make, and watch the AI trade its tested rules. Nothing here places an order.</p></div>
+    </div>
+    <div class="accts" id="accts" role="tablist" aria-label="Trading accounts"></div>
+    <div class="acct-bar" data-acct="ai">
+      <span class="session-chip ${session.status}" id="sessionChip"><i></i>${sessionLabel(session.status)}</span>
+      <button class="btn sm primary" id="startBtn">${state ? icon('refresh', 16) + ' Check now' : icon('bolt', 16) + ' Start the trader'}</button>
+      <button class="btn sm" id="cfgBtn">${icon('chip', 16)} Settings</button>
+      <button class="btn sm ghost" id="stopBtn" hidden>${icon('close', 16)} Stop the AI</button>
+      <button class="btn sm ghost" id="resetBtn"${state ? '' : ' hidden'}>Reset</button>
+      <span class="fine" id="syncNote">${syncNote()}</span>
+    </div>
+    <div id="body">${state ? skeleton(6, 26) : startCard()}</div>
+    <div class="card mt trade-notes"><h3>Before you read anything into a result</h3>
+      <details class="more"><summary>Simulation is not a path to profit</summary><p>The demo and AI accounts trade simulated money on live prices. Orders fill at the candle's price with modelled fees; real orders also pay spread and slippage, can fill partly or not at all, and exchanges can go down mid-move. In walk-forward tests the rules have lost money in some periods and simply holding has sometimes done better: the figures below show both, with the worst drop. Treat a result here as evidence about the rules, not an expected return. Not financial advice. <a class="acc" href="#/learn">How the rules are tested →</a></p></details>
+      <details class="more"><summary>What each account and strategy means</summary><div>
           <dl class="defs">
             <dt>Demo account</dt><dd>Simulated money you trade by hand, to practise without risk. Fees are modelled; slippage is not.</dd>
             <dt>AI account</dt><dd>Simulated money traded automatically by the rules you choose in Settings, on live prices, in your browser and (when signed in) in the cloud.</dd>
             <dt>Real account</dt><dd>A record of trades you placed yourself on an exchange, entered by hand or imported, measured the same way. The app never places them.</dd>
             <dt>Tested default strategy</dt><dd>The rules for each chart that went through the walk-forward test with fees included. Their measured result, good or bad, is shown next to the account.</dd>
             <dt>Custom strategy</dt><dd>Your own settings. They were not part of the walk-forward test, so the tested figures say nothing about them; "Test these settings" gives a look back, which flatters rules picked on the same history.</dd>
-          </dl></details>
-        <p class="fine" id="syncNote">${syncNote()}</p></div>
-      <div class="row">
-        <span class="session-chip ${session.status}" id="sessionChip"><i></i>${sessionLabel(session.status)}</span>
-        <button class="btn" id="cfgBtn">${icon('chip', 16)} Settings</button>
-        <button class="btn ghost" id="resetBtn"${state ? '' : ' hidden'}>Reset</button>
-        <button class="btn ghost" id="stopBtn" hidden>${icon('close', 16)} Stop the AI</button>
-        <button class="btn primary" id="startBtn">${state ? icon('refresh', 16) + ' Catch up now' : icon('bolt', 16) + ' Start the trader'}</button>
-      </div>
-    </div>
-    <div id="body">${state ? skeleton(6, 26) : startCard()}</div>`;
+          </dl></div></details>
+    </div>`;
+
+  // ---------------------------------------------------------------- the three accounts
+  // One tab each, with its balance on the tab: they used to follow each other
+  // down one long page, the AI's results a screen and a half below its name.
+  const TABS = ['me', 'ai', 'real'];
+  let tab = TABS.includes(wanted) ? wanted : load('traderTab', 'me');
+  if (!TABS.includes(tab)) tab = 'me';
+  function accountTabs() {
+    const ms = myState(), rs = realState();
+    const mine = ms ? stats(ms, marks()) : null, ai = state ? stats(state, marks()) : null;
+    const real = rs && (Object.keys(rs.open).length || rs.closed.length) ? stats(rs, marks()) : null;
+    const change = (x) => `<span class="${x.returnPct > 0 ? 'up' : x.returnPct < 0 ? 'down' : 'muted'}">${pct(x.returnPct)}</span>`;
+    const one = (id, name, money_, sub) => `<button type="button" role="tab" id="acct-${id}" aria-selected="${tab === id}" aria-controls="body" tabindex="${tab === id ? 0 : -1}" data-tab-acct="${id}"><span class="k">${name}</span><b>${money_}</b><span class="s">${sub}</span></button>`;
+    $('#accts', el).innerHTML = [
+      one('me', 'Your practice', money(mine ? mine.equity : cfg.startingBalance), mine ? `${change(mine)} · ${mine.openCount} open` : 'Simulated money, ready to use'),
+      one('ai', 'The AI trader', money(ai ? ai.equity : cfg.startingBalance), ai ? `${change(ai)} · ${ai.openCount} open · simulated` : 'Simulated money, not started'),
+      one('real', 'Your real trades', real ? pct(real.returnPct) : 'None yet', real ? `${real.trades} closed · ${real.openCount} open` : 'Record or import what you traded'),
+    ].join('');
+    $$('[data-acct]', el).forEach((x) => { x.hidden = x.dataset.acct !== tab; });
+  }
+  const showTab = (id, focus = false) => {
+    tab = id; save('traderTab', id); draw();
+    if (focus) $(`#acct-${id}`, el)?.focus();
+  };
+  $('#accts', el).addEventListener('click', (e) => { const b = e.target.closest('[data-tab-acct]'); if (b) showTab(b.dataset.tabAcct, true); });
+  $('#accts', el).addEventListener('keydown', (e) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (by) { e.preventDefault(); showTab(TABS[(TABS.indexOf(tab) + by + TABS.length) % TABS.length], true); }
+  });
 
   // The measured result, stated before anyone starts it: each chart's rules
   // were picked on older candles and run on newer ones they had never seen,
@@ -172,7 +204,9 @@ export async function render(el) {
     const r = traded(w);
     const e = effective(iv);
     return `<div class="card" style="border-color:var(--warn)">
-      <div class="card-h"><h3>${icon('info', 16)} What this strategy actually did when it was tested</h3><span class="fine">measured ${esc(CHART_TESTED.measuredOn)}, not estimated</span></div>
+      <div class="card-h"><h3>${icon('info', 16)} How these rules did when they were tested</h3><span class="fine">measured ${esc(CHART_TESTED.measuredOn)}</span></div>
+      <p class="short-lead">On the ${esc(iv)} chart they made <b class="${r.ret >= 0 ? 'up' : 'down'}">${sign(r.ret)}</b> in an average period of about ${esc(w.block)}, after fees. Simply holding the same coins made <b class="${w.hold >= 0 ? 'up' : 'down'}">${sign(w.hold)}</b>.</p>
+      <details class="more"><summary>The whole test, chart by chart</summary><div>
       <p>Run candle by candle over ${w.coins ?? CHART_TESTED.coins} coins in one account, fees included, in ${CHART_TESTED.blocks} back-to-back periods of about ${esc(w.block)} (${esc(w.from)} → ${esc(w.to)}). ${w.adopt ? `Before each period the rules were picked from ${CHART_TESTED.configs} rule sets on the history before it, then run on a period they had never seen.` : `The standard rules ran through all three; next to them, a pick from ${CHART_TESTED.configs} rule sets made on the history before each period ran too, and ${pickVerdict(w)}.`} ${cfg.strategy === 'custom' ? `<b>You are trading your own rules, which were not part of this test</b>, so it says nothing about them; use "Test these settings" in Settings for a look back. For comparison, the tested rules for ${esc(iv)} averaged <b class="${r.ret >= 0 ? 'up' : 'down'}">${sign(r.ret)}</b> a period against <b class="${w.hold >= 0 ? 'up' : 'down'}">${sign(w.hold)}</b> for holding the same coins.` : `On ${esc(iv)} the rules it trades averaged <b class="${r.ret >= 0 ? 'up' : 'down'}">${sign(r.ret)}</b> a period with an average worst drop of ${r.dd}%, while holding the same coins averaged <b class="${w.hold >= 0 ? 'up' : 'down'}">${sign(w.hold)}</b> with a worst drop of ${w.holdDrop}%. ${r.ret > w.hold ? 'On this chart it did better than holding, over three periods; that is evidence, not a promise.' : 'On this chart holding made more.'}${w.previous && !w.adopt && Math.abs(w.previous.ret - r.ret) >= 2 ? ` The run on ${esc(w.previous.measuredOn)}, on nearly the same candles, gave ${sign(w.previous.ret)} a period: read any one run's average as rough.` : ''}${r.dd < w.holdDrop - 5 ? (r.ret > w.hold ? ' It also fell much less.' : ' But it fell much less.') : ''} Worst drops count open trades at every candle close, as the account itself would have shown them.${w.fillCost ? ` The test fills every order at the candle's price; with fills 0.05% worse each way (spread and slippage) it made about ${w.fillCost} points less a period.` : ''}`}</p>
       <div class="tbl-wrap mt"><table class="tbl fit"><thead><tr><th class="l">Chart</th><th class="hide-p">Tested</th><th class="hide-p">Rules</th><th>Result a period</th><th>Worst drop</th><th class="hide-p">Standard rules</th><th>Holding</th><th class="hide-p">Holding's worst drop</th><th class="hide-p">Trades</th></tr></thead><tbody>
         ${TFS.map((k) => { const x = CHART_TESTED[k], t = traded(x); return `<tr${k === iv ? ' style="font-weight:600"' : ''}><td class="l">${k}</td><td class="fine wrap hide-p" style="min-width:96px">${esc(x.from)} → ${esc(x.to)}</td><td class="fine hide-p">${x.adopt ? 'its own' : 'standard'}</td><td class="${t.ret >= 0 ? 'up' : 'down'}">${sign(t.ret)}</td><td class="down">−${t.dd}%</td><td class="hide-p ${x.standard.ret >= 0 ? 'up' : 'down'}">${sign(x.standard.ret)}</td><td class="${x.hold >= 0 ? 'up' : 'down'}">${sign(x.hold)}</td><td class="down hide-p">−${x.holdDrop}%</td><td class="hide-p">${t.trades}</td></tr>`; }).join('')}
@@ -181,6 +215,7 @@ export async function render(el) {
       ${ownRulesOn() ? coinRulesTable(e) : ''}
       <p class="fine">The ${w.coins ?? CHART_TESTED.coins} coins are today's large coins: coins that collapsed or were delisted along the way are not in the test, which flatters every result here, holding's included.</p>
       <p class="fine">So this account is a demonstration of a strategy, run honestly on live prices with fees counted, including the losing stretches. It is not a promise of profit. It places no real orders and holds no keys.</p>
+      </div></details>
     </div>`;
   }
 
@@ -213,7 +248,7 @@ export async function render(el) {
     const notYet = (need) => `<small class="muted">after ${need} days</small>`;
     const when = rows.map((r) => `${r.chart} ${r.from.slice(0, 7)} → ${r.to.slice(0, 7)}`).join(', ');
     return `<div class="card mt" id="earnCard">
-      <div class="card-h"><h3>${icon('chart', 16)} What it can make: per hour, day, week and month</h3><span class="fine">at ${rows[0].risk}% a trade, on ${money(bal)}</span></div>
+      <div class="card-h"><h3>${icon('chart', 16)} What those tests average out to, per hour, day, week and month</h3><span class="fine">at ${rows[0].risk}% a trade, on ${money(bal)}</span></div>
       <div class="tbl-wrap hide-p"><table class="tbl fine fit"><thead><tr><th class="l">Chart</th><th>Per hour</th><th>Per day</th><th>Per week</th><th>Per month</th><th class="hide-p">Worst test period</th><th class="hide-t">Holding the coins, a month</th><th class="hide-t">Trades a month</th></tr></thead><tbody>
         ${rows.map((r) => { const tags = [r.chart === iv ? 'yours' : '', top && r.chart === top.iv ? 'recommended' : ''].filter(Boolean); return `<tr${r.chart === iv ? ' style="font-weight:600"' : ''}><td class="l"><b>${esc(r.chart)}</b>${tags.length ? `<small>${tags.join(' · ')}</small>` : ''}</td>
           <td>${cell(r.per.hour)}</td><td>${cell(r.per.day)}</td><td>${cell(r.per.week)}</td><td>${cell(r.per.month)}</td>
@@ -590,9 +625,9 @@ export async function render(el) {
     const s3 = has ? stats(rs, marks()) : null;
     const open = has ? Object.entries(rs.open) : [];
     const closed = has ? [...rs.closed].reverse().slice(0, 25) : [];
-    return `<div class="card mt">
-      <div class="card-h"><h3>Real account</h3><div class="row" style="gap:8px"><span class="chip up">Your own money</span>${has ? '<button class="btn sm ghost" id="realReset">Reset</button>' : ''}</div></div>
-      <p class="fine">Record the trades you actually placed on an exchange, and they are measured the same way as the accounts above. ${esc(REAL_NOTICE)}</p>
+    return `<div class="card">
+      <div class="card-h"><h3>Your real trades</h3><div class="row" style="gap:8px"><span class="chip up">Your own money</span>${has ? '<button class="btn sm ghost" id="realReset">Reset</button>' : ''}</div></div>
+      <p class="fine">Record the trades you placed on an exchange, and they are measured the same way as the other two accounts. ${esc(REAL_NOTICE)}</p>
 
       <div class="row mt" style="gap:10px;align-items:center;flex-wrap:wrap">
         <label class="btn sm" style="cursor:pointer">${icon('exchanges', 14)} Import from Binance
@@ -821,18 +856,32 @@ export async function render(el) {
   const MY_KEY = 'myDemoState';
   const myState = () => load(MY_KEY, null);
 
+  // Buying from here: the coin's own page used to be the only place to start.
+  const buyForm = (ms) => {
+    const held = ms ? Object.keys(ms.open) : [];
+    const free = ms ? equity(ms, marks()) - Object.values(ms.open).reduce((a, p) => a + (marks()[p.symbol] ?? p.entry) * p.qty, 0) : cfg.startingBalance;
+    const list = tradable.filter((c) => !held.includes(c.symbol));
+    return `<form class="buy-form" id="myBuy">
+      <label class="fld">Coin<select class="inp" name="sym">${list.map((c) => `<option value="${esc(c.symbol)}">${esc(c.name)} (${esc(c.symbol)})</option>`).join('')}</select></label>
+      <label class="fld">Amount (${esc(fx.code)})<input class="inp" name="amt" type="number" min="1" step="any" inputmode="decimal" value="${Math.max(1, Math.round(Math.min(free, cfg.startingBalance * 0.1) * (fx.rate || 1)))}" required></label>
+      <button class="btn primary">Buy at the live price</button>
+      <p class="fine" id="myBuyMsg" role="status">Simulated money. A stop-loss is set 5% below what you pay.</p>
+    </form>`;
+  };
   function myDemoCard() {
     const ms = myState();
     if (!ms || (!Object.keys(ms.open).length && !ms.closed.length)) {
-      return `<div class="card"><div class="card-h"><h3>Your own demo trades</h3><span class="chip">Separate account</span></div>
-        <p class="fine">Nothing here yet. Open any coin, press <b>Trade</b>, and use <b>Buy (demo)</b> to place a demo trade yourself at the live price. It is kept apart from the AI's account below, so your experiments never distort the strategy's record.</p></div>`;
+      return `<div class="card"><div class="card-h"><h3>Make your first practice trade</h3><span class="chip">${money(cfg.startingBalance)} to use</span></div>
+        <p class="short-lead">Pick a coin and an amount. You buy at the live price with simulated money, and this page keeps score: what you made or lost, fees included.</p>
+        ${buyForm(null)}</div>`;
     }
     const s2 = stats(ms, marks());
     const open = Object.entries(ms.open);
     const closed = [...ms.closed].reverse().slice(0, 20);
     return `<div class="card">
-      <div class="card-h"><h3>Your own demo trades</h3><div class="row" style="gap:8px"><span class="chip">Separate account</span><button class="btn sm ghost" id="myReset">Reset</button></div></div>
-      <div class="grid g4">
+      <div class="card-h"><h3>Your practice trades</h3><button class="btn sm ghost" id="myReset">Reset</button></div>
+      ${buyForm(ms)}
+      <div class="grid g4 mt">
         <div class="stat"><span class="k">Balance</span><span class="v ${s2.returnPct >= 0 ? 'up' : 'down'}">${money(s2.equity)}</span><span class="s fine">started at ${money(s2.startingBalance)}</span></div>
         <div class="stat"><span class="k">Return</span><span class="v ${s2.returnPct >= 0 ? 'up' : 'down'}">${pct(s2.returnPct)}</span></div>
         <div class="stat"><span class="k">Win rate</span><span class="v">${s2.winRate === null ? '—' : `${s2.winRate}%`}</span><span class="s fine">${s2.wins}W / ${s2.losses}L</span></div>
@@ -856,6 +905,20 @@ export async function render(el) {
   }
 
   function wireMyDemo() {
+    $('#myBuy', el)?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target, sym = f.sym.value, msg = $('#myBuyMsg', el);
+      const fail = (text) => { msg.textContent = text; msg.className = 'fine down'; };
+      const px = priceOf(sym) ?? await fetchPrice(sym);
+      if (px === null) { fail(`No live price for ${sym} right now, and a practice trade needs a real one. Try again in a moment.`); return; }
+      const ms = myState() || newState(cfg);
+      // the box is in the visitor's currency; the account is kept in dollars
+      const r = openManual(ms, cfg, sym, px, { notional: (+f.amt.value || 0) / (fx.rate || 1) });
+      if (!r.ok) { fail(r.error); return; }
+      save(MY_KEY, ms);
+      toast(`Bought ${sym} at ${money(px)} with simulated money.`, 'up');
+      draw();
+    });
     $('#myReset', el)?.addEventListener('click', () => {
       save(MY_KEY, newState(cfg));
       toast('Your demo account is back to its starting balance.', 'info');
@@ -945,25 +1008,24 @@ export async function render(el) {
   }
 
   function draw() {
-    if (!state) { $('#body', el).innerHTML = `${backupCard()}${myDemoCard()}${realCard()}<div class="mt">${verdictCard()}</div>${earningsCard()}${startCard()}`; wireBackup(); wireMyDemo(); wireReal(); wireExports(); drawRealChart(); syncRunButtons(); syncSessionChip(); return; }
+    accountTabs();
+    const hide = (id) => (tab === id ? '' : ' hidden');
+    const own = `${backupCard()}<section${hide('me')} role="tabpanel" aria-labelledby="acct-me">${myDemoCard()}</section><section${hide('real')} role="tabpanel" aria-labelledby="acct-real">${realCard()}</section>`;
+    if (!state) { $('#body', el).innerHTML = `${own}<section${hide('ai')} role="tabpanel" aria-labelledby="acct-ai">${startCard()}<div class="mt">${verdictCard()}</div>${earningsCard()}</section>`; wireBackup(); wireMyDemo(); wireReal(); wireExports(); drawRealChart(); syncRunButtons(); syncSessionChip(); return; }
     const s = stats(state, marks());
     const open = Object.entries(state.open);
     const closed = [...state.closed].reverse();
 
     $('#body', el).innerHTML = `
-      ${backupCard()}
-      ${myDemoCard()}
-      ${realCard()}
-      <h3 class="mt" style="margin-bottom:8px">The AI's own account</h3>
+      ${own}
+      <section${hide('ai')} role="tabpanel" aria-labelledby="acct-ai">
       ${settingsCard()}
       ${untradableCard()}
-      ${verdictCard()}
-      ${earningsCard()}
-      <div class="grid g4">
-        <div class="card"><div class="stat"><span class="k">Balance now</span><span class="v ${s.returnPct >= 0 ? 'up' : 'down'}">${money(s.equity)}</span><span class="s fine">started at ${money(s.startingBalance)}</span></div></div>
-        <div class="card"><div class="stat"><span class="k">Return</span><span class="v ${s.returnPct >= 0 ? 'up' : 'down'}">${pct(s.returnPct)}</span><span class="s fine">since ${dateTime(s.since, false)}${s.since < s.liveSince - 60e3 ? ` · replayed until ${dateTime(s.liveSince)}` : ''}</span>${holdLine()}</div></div>
-        <div class="card"><div class="stat"><span class="k">Win rate</span><span class="v">${s.winRate === null ? '—' : `${s.winRate}%`}</span><span class="s fine">${s.wins}W / ${s.losses}L${s.profitFactor ? ` · PF ${s.profitFactor}` : ''}</span></div></div>
-        <div class="card"><div class="stat"><span class="k">Max drawdown</span><span class="v ${s.maxDrawdownPct > 0 ? 'down' : 'flat'}">${pct(-s.maxDrawdownPct, 1)}</span><span class="s fine">${s.openCount} open · ${s.trades} closed</span></div></div>
+      <div class="figures four">
+        <div class="stat"><span class="k">Balance now</span><span class="v ${s.returnPct >= 0 ? 'up' : 'down'}">${money(s.equity)}</span><span class="s fine">started at ${money(s.startingBalance)}</span></div>
+        <div class="stat"><span class="k">Return</span><span class="v ${s.returnPct >= 0 ? 'up' : 'down'}">${pct(s.returnPct)}</span><span class="s fine">since ${dateTime(s.since, false)}${s.since < s.liveSince - 60e3 ? ` · replayed until ${dateTime(s.liveSince)}` : ''}</span>${holdLine()}</div>
+        <div class="stat"><span class="k">Win rate</span><span class="v">${s.winRate === null ? '—' : `${s.winRate}%`}</span><span class="s fine">${s.wins}W / ${s.losses}L${s.profitFactor ? ` · PF ${s.profitFactor}` : ''}</span></div>
+        <div class="stat"><span class="k">Max drawdown</span><span class="v ${s.maxDrawdownPct > 0 ? 'down' : 'flat'}">${pct(-s.maxDrawdownPct, 1)}</span><span class="s fine">${s.openCount} open · ${s.trades} closed</span></div>
       </div>
 
       <div class="card mt">
@@ -992,9 +1054,6 @@ export async function render(el) {
         </tbody></table></div>` : `<p class="muted">${autoOn ? 'No position open right now — the AI is waiting for a setup that meets its rules.' : 'No position open. The AI is not running, so none will open until you start it.'}</p>`}
       </div>
 
-      ${activityCard()}
-      ${reviewCard()}
-
       ${state.equityCurve.length > 2 ? `<div class="card mt"><div class="card-h"><h3>Balance over time</h3><span class="fine">simulated</span></div><div id="eqChart"></div></div>` : ''}
 
       <div class="card mt">
@@ -1009,12 +1068,18 @@ export async function render(el) {
         </tbody></table></div>` : '<p class="muted">No closed trades yet.</p>'}
       </div>
 
+      <div class="mt">${verdictCard()}</div>
+      ${earningsCard()}
+      ${activityCard()}
+      ${reviewCard()}
+
       <div class="card mt" style="background:var(--surface-2)">
         <h3>What this is and is not</h3>
         <p class="fine">${esc(PAPER_NOTICE)} Results include a ${cfg.feePct}% fee per side and assume the stop is hit first whenever a candle contains both the stop and the target — so the record errs against the strategy, never for it.</p>
         <p class="fine">A simulation cannot reproduce slippage, thin order books or an exchange going down mid-move. Treat a good run here as evidence the rules are sane, not as an expected return.</p>
       </div>
-      ${learningCard()}`;
+      ${learningCard()}
+      </section>`;
 
     $$('tr[data-sym]', el).forEach((tr) => tr.addEventListener('click', () => { location.hash = `#/coin/${tr.dataset.sym}`; }));
     wireBackup();

@@ -6,7 +6,7 @@ import { esc, price, changeHtml, money, pct } from './format.js';
 import { settings, load, save, remove, tidyStorage } from './store.js';
 import { tidyHttpCache } from './api/http.js';
 import { cloudLearning } from './lib/cloudlearn.js';
-import { markets, searchCoins, dataStatus, syncExchangeClock, findCoin, getCandles } from './api/market.js';
+import { markets, dataStatus, syncExchangeClock, findCoin, getCandles } from './api/market.js';
 import { generateSignal } from './lib/signals.js';
 import { live } from './api/live.js';
 import { fx, initCurrency, setCurrency } from './api/fx.js';
@@ -14,6 +14,8 @@ import { t, applyDir } from './i18n.js';
 import { auth, sb, backendEnabled, isAdmin, signOut, pullUserData, pushUserData, serverAlerts, serverAiAlerts, trackPageView, getAppSettings } from './api/backend.js';
 import { createSync, SYNCED_KEYS, TRADING_KEYS } from './lib/cloudsync.js';
 import { DEPS } from './deps.js';
+import { GROUPS, ADMIN_PAGE, MOBILE, pageAt, rememberCoin } from './lib/nav.js';
+import { initSearch } from './search.js';
 
 // Clickjacking guard. GitHub Pages cannot send a frame-ancestors header and
 // browsers ignore that directive in a <meta> CSP, so a page inside another
@@ -24,28 +26,6 @@ if (typeof window !== 'undefined' && window.top !== window.self) {
   try { sameOrigin = window.top.location.origin === window.location.origin; } catch { /* another site */ }
   if (!sameOrigin) document.documentElement.style.visibility = 'hidden';
 }
-
-const NAV = [
-  { path: '', label: 'Markets', icon: 'markets', short: 'Markets' },
-  { path: 'advice', label: 'Market scan', icon: 'bolt', short: 'Scan' },
-  { path: 'ai', label: 'Assistant', icon: 'ai', short: 'Ask' },
-  { path: 'trader', label: 'Trading', icon: 'forecast', short: 'Trading' },
-  { path: 'learn', label: 'AI learning', icon: 'ai', short: 'Learning' },
-  { path: 'scanner', label: 'Scanner', icon: 'scanner', short: 'Scanner' },
-  { path: 'track', label: 'Track record', icon: 'forecast', short: 'Record' },
-  { path: 'futures', label: 'Futures', icon: 'bolt', short: 'Futures' },
-  { path: 'news', label: 'News', icon: 'info', short: 'News' },
-  { path: 'compare', label: 'Compare', icon: 'compare', short: 'Compare' },
-  { path: 'tools', label: 'Tools', icon: 'calc', short: 'Tools' },
-  { path: 'exchanges', label: 'Exchanges', icon: 'exchanges', short: 'Exchanges' },
-  { path: 'wallet', label: 'Wallet', icon: 'wallet', short: 'Wallet' },
-  { path: 'alerts', label: 'Alerts', icon: 'alerts', short: 'Alerts' },
-  { path: 'premium', label: 'Premium', icon: 'star', short: 'Premium' },
-];
-const ADMIN_NAV = { path: 'admin', label: 'Admin', icon: 'chip', short: 'Admin' };
-// Four destinations plus "More" — five cells, which is what fits a phone row.
-const MOBILE = ['', 'advice', 'ai', 'wallet'];
-
 
 // Route name → page module in js/views/.
 const VIEWS = {
@@ -73,31 +53,28 @@ const VIEWS = {
 let cleanup = null;
 let routeSeq = 0;
 
-function navItems() {
-  return isAdmin() ? [...NAV, ADMIN_NAV] : NAV;
-}
+const navGroups = () => (isAdmin() ? [...GROUPS, { label: 'Site', pages: [ADMIN_PAGE] }] : GROUPS);
+const here = () => location.hash.replace(/^#\/?/, '').split('/')[0];
 
 function renderNav() {
-  const cur = location.hash.replace(/^#\/?/, '').split('/')[0];
-  $('#nav').innerHTML = navItems().map((n) =>
-    `<a href="#/${n.path}" class="${cur === n.path ? 'on' : ''}"${cur === n.path ? ' aria-current="page"' : ''}>${icon(n.icon)}<span>${esc(t(n.label))}</span>${n.badge ? `<em class="badge">${esc(n.badge)}</em>` : ''}</a>`).join('');
+  const cur = here();
+  const link = (n) => `<a href="#/${n.path}" class="${cur === n.path ? 'on' : ''}"${cur === n.path ? ' aria-current="page"' : ''} title="${esc(n.about)}">${icon(n.icon)}<span>${esc(t(n.label))}</span></a>`;
+  $('#nav').innerHTML = navGroups().map((g, i) => `<div class="nav-group" role="group" aria-labelledby="ng-${i}"><p class="nav-h" id="ng-${i}">${esc(t(g.label))}</p>${g.pages.map(link).join('')}</div>`).join('');
   $('#bottombar').innerHTML = `${MOBILE.map((p) => {
-    const n = NAV.find((x) => x.path === p);
-    return `<a href="#/${p}" class="${cur === p ? 'on' : ''}"${cur === p ? ' aria-current="page"' : ''}>${icon(n.icon, 22)}<span>${esc(t(n.short))}</span></a>`;
+    const n = pageAt(p);
+    return `<a href="#/${p}" class="${cur === p ? 'on' : ''}"${cur === p ? ' aria-current="page"' : ''}>${icon(n.icon, 22)}<span>${esc(t(n.short || n.label))}</span></a>`;
   }).join('')}<button id="moreBtn" type="button" aria-haspopup="dialog" class="${MOBILE.includes(cur) ? '' : 'on'}">${icon('more', 22)}<span>${esc(t('More'))}</span></button>`;
   $('#moreBtn').addEventListener('click', openMore);
 }
 
 function openMore() {
-  const cur = location.hash.replace(/^#\/?/, '').split('/')[0];
-  const rest = navItems().filter((n) => !MOBILE.includes(n.path));
-  const m = modal(`<h3>${esc(t('Menu'))}</h3>
-    <div class="sheet-grid">${rest.map((n) => `<a href="#/${n.path}" class="sheet-item ${cur === n.path ? 'on' : ''}">${icon(n.icon, 20)}<span>${esc(t(n.label))}</span></a>`).join('')}</div>
-    <div class="sheet-grid mt">
-      <a href="#/account" class="sheet-item">${icon('wallet', 20)}<span>${esc(t('Account'))}</span></a>
-      <a href="#/legal/terms" class="sheet-item">${icon('info', 20)}<span>${esc(t('Terms of Service'))}</span></a>
-      <a href="#/legal/privacy" class="sheet-item">${icon('info', 20)}<span>${esc(t('Privacy Policy'))}</span></a>
-      <a href="#/legal/risk" class="sheet-item">${icon('info', 20)}<span>${esc(t('Risk Disclosure'))}</span></a>
+  const cur = here();
+  const item = (href, ico, label, about, on = false) => `<a href="${href}" class="sheet-item ${on ? 'on' : ''}">${icon(ico, 20)}<span><b>${esc(t(label))}</b>${about ? `<small>${esc(about)}</small>` : ''}</span></a>`;
+  const m = modal(`<h2 class="sheet-title">${esc(t('All pages'))}</h2>
+    ${navGroups().map((g) => `<h3 class="sheet-h">${esc(t(g.label))}</h3><div class="sheet-grid">${g.pages.map((n) => item(`#/${n.path}`, n.icon, n.label, n.about, cur === n.path)).join('')}</div>`).join('')}
+    <h3 class="sheet-h">${esc(t('Account and terms'))}</h3>
+    <div class="sheet-grid">
+      ${item('#/account', 'user', 'Account')}${item('#/legal/terms', 'info', 'Terms of Service')}${item('#/legal/privacy', 'info', 'Privacy Policy')}${item('#/legal/risk', 'info', 'Risk Disclosure')}
     </div>`);
   $$('a', m.el).forEach((a) => a.addEventListener('click', () => m.close()));
 }
@@ -124,6 +101,7 @@ async function route(opts) {
   // the 3D world behind the page turns to each page's own view of the ring
   document.documentElement.dataset.page = VIEWS[name] ? name || 'markets' : 'markets';
   window.dispatchEvent(new CustomEvent('cv:route', { detail: { name: document.documentElement.dataset.page, params } }));
+  if (name === 'coin' && params[0]) save('recentCoins', rememberCoin(load('recentCoins', []), params[0]));
   preloadDeps(file);
   renderNav();
   if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
@@ -137,6 +115,7 @@ async function route(opts) {
     window.scrollTo({ top: 0 });
     return;
   }
+  if (riskNote?.isConnected) $('#banner').prepend(riskNote);
   view.innerHTML = '<div class="skel-wrap"><div class="skel" style="height:28px;width:220px"></div><div class="skel" style="height:360px"></div></div>';
   try {
     const mod = await import(`./${file}`);
@@ -145,7 +124,10 @@ async function route(opts) {
     // after the user has navigated away writes into a detached node, not the new page.
     const host = document.createElement('div');
     view.replaceChildren(host);
-    const done = await mod.render(host, params);
+    const drawn = mod.render(host, params);
+    placeRiskNote(); // the page's first drawing is done by now, whatever it still waits for
+    const done = await drawn;
+    if (seq === routeSeq) placeRiskNote();
     if (seq !== routeSeq) { if (typeof done === 'function') done(); return; }
     cleanup = done;
     document.title = `${mod.title ? (typeof mod.title === 'function' ? mod.title(params) : mod.title) + ' · ' : ''}${CONFIG.APP_NAME}`;
@@ -172,52 +154,6 @@ document.querySelector('.skip-link')?.addEventListener('click', (e) => { e.preve
 // A theme saved by an older version is ignored.
 function applyTheme() {
   document.documentElement.dataset.theme = 'dark';
-}
-
-// ---------------------------------------------------------------- search
-function initSearch() {
-  const input = $('#searchInput'), box = $('#searchResults');
-  // The full hint was cut to "Search coi" on a phone.
-  const narrow = matchMedia('(max-width: 600px)');
-  const hint = () => { input.placeholder = narrow.matches ? 'Search' : 'Search coin (BTC, Ethereum…)'; };
-  hint();
-  narrow.addEventListener('change', hint);
-  let items = [], active = -1, seq = 0, timer = null;
-  input.maxLength = 40;
-  input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-autocomplete', 'list');
-  input.setAttribute('aria-controls', 'searchResults');
-  input.setAttribute('aria-expanded', 'false');
-  box.setAttribute('role', 'listbox');
-  box.setAttribute('aria-label', 'Matching coins');
-  const draw = () => {
-    box.hidden = !items.length;
-    input.setAttribute('aria-expanded', String(!!items.length));
-    box.innerHTML = items.map((c, i) => `<a href="#/coin/${encodeURIComponent(c.symbol)}" id="sr-${i}" role="option" aria-selected="${i === active}" class="${i === active ? 'on' : ''}">${coinLogo(c, 22)}<b>${esc(c.name)}</b><span class="muted">${esc(c.symbol)}</span><span style="margin-left:auto">${money(c.price)}</span></a>`).join('');
-    if (active >= 0) input.setAttribute('aria-activedescendant', `sr-${active}`); else input.removeAttribute('aria-activedescendant');
-  };
-  // Debounced, and only the newest query may draw: a slow answer for "BT"
-  // used to land after the one for "BTC" and replace it.
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (!q) { seq++; items = []; active = -1; draw(); return; }
-    timer = setTimeout(async () => {
-      const mine = ++seq;
-      const found = await searchCoins(q).catch(() => []);
-      if (mine !== seq) return;
-      items = Array.isArray(found) ? found : []; active = -1; draw();
-    }, 140);
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); draw(); e.preventDefault(); }
-    if (e.key === 'ArrowUp') { active = Math.max(0, active - 1); draw(); e.preventDefault(); }
-    if (e.key === 'Enter' && items.length) { location.hash = `#/coin/${encodeURIComponent(items[Math.max(0, active)].symbol)}`; input.value = ''; items = []; draw(); input.blur(); }
-    if (e.key === 'Escape') { items = []; draw(); }
-  });
-  box.addEventListener('click', () => { input.value = ''; items = []; draw(); });
-  document.addEventListener('click', (e) => { if (!$('#search').contains(e.target)) { items = []; draw(); } });
-  document.addEventListener('keydown', (e) => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); input.focus(); } });
 }
 
 // ---------------------------------------------------------------- currency
@@ -417,25 +353,29 @@ async function showTriggeredServerAlerts() {
 }
 auth.addEventListener('change', showTriggeredServerAlerts);
 
-// ---------------------------------------------------------------- risk gate (shown once)
-function riskGate() {
-  if (load('riskAck', false)) return;
-  const m = modal(`<h3>Before you start</h3>
-    <p><b>${esc(CONFIG.APP_NAME)} is an analysis tool, not a broker.</b> It never places trades, never holds your money and never asks for exchange keys, private keys or seed phrases.</p>
-    <p>Signals, forecasts and AI answers are educational estimates built from public market data. They are often wrong. Crypto is volatile and you can lose everything you put in.</p>
-    <p class="fine">Measured accuracy of the forecast engine is published on every coin page and on the <a href="#/track">track record</a> page — read it before you rely on anything here.</p>
-    <div class="row mt" style="gap:8px">
-      <button class="btn primary" id="ok" data-autofocus>${esc(t('I understand'))}</button>
-      <a class="btn ghost" href="#/legal/risk" id="more">${esc(t('Risk Disclosure'))}</a>
-    </div>`, { onClose: () => save('riskAck', true) });
-  $('#ok', m.el).addEventListener('click', () => { save('riskAck', true); m.close(); });
-  $('#more', m.el).addEventListener('click', () => { save('riskAck', true); m.close(); });
-}
-
 // ---------------------------------------------------------------- banners
 let demoBanner = '';
 let siteBanner = '';
-const paintBanners = () => { $('#banner').innerHTML = demoBanner + siteBanner; };
+const paintBanners = () => { $('#notices').innerHTML = demoBanner + siteBanner; };
+
+// What a first visitor has to know, on every page until it is acknowledged. It
+// used to be a dialog over the prices they had come for. On the Markets page it
+// stands under the headline, elsewhere above the page.
+let riskNote = null;
+function placeRiskNote() {
+  if (load('riskAck', false)) { riskNote?.remove(); return; }
+  if (!riskNote) {
+    riskNote = document.createElement('div');
+    riskNote.className = 'banner risk-note';
+    riskNote.setAttribute('role', 'note');
+    riskNote.setAttribute('aria-label', 'Before you rely on anything here');
+    riskNote.innerHTML = `<p><b>${esc(CONFIG.APP_NAME)} is an analysis tool, not a broker.</b> It never places trades, holds your money or asks for exchange keys, private keys or seed phrases. Its signals and forecasts are often wrong, and crypto can lose everything you put in.</p>
+      <span class="row"><a href="#/legal/risk">${esc(t('Risk Disclosure'))}</a><button class="btn sm" type="button">${esc(t('I understand'))}</button></span>`;
+    riskNote.querySelector('button').addEventListener('click', () => { save('riskAck', true); placeRiskNote(); $('#view').focus({ preventScroll: true }); });
+  }
+  const hero = $('#view .hero');
+  if (hero) hero.after(riskNote); else $('#banner').prepend(riskNote);
+}
 
 dataStatus.addEventListener('change', (e) => {
   demoBanner = e.detail.demo
@@ -457,9 +397,9 @@ getAppSettings().then((s) => {
 // ---------------------------------------------------------------- 3D world
 // The world behind every page (js/world/), as on the portfolio. It is fetched
 // once the first page is drawn, so it never holds the prices up; without WebGL,
-// or if three.js cannot load, the page keeps its plain midnight background.
+// or if it cannot load, the page keeps its plain midnight background.
 function startWorld() {
-  const go = () => import('./world/world.js').then((m) => m.startWorld()).catch((e) => {
+  const go = () => import('./world/world.min.js').then((m) => m.startWorld()).catch((e) => {
     console.warn('3D world', e);
     document.documentElement.classList.add('no-webgl');
   });
@@ -517,7 +457,6 @@ initSearch();
 initSelectors().then(route).catch(route).finally(startWorld);
 initTicker();
 initAccount();
-riskGate();
 // Keep as little as possible on this device: what removed features left, the
 // response cache beyond its limit, and this browser's own learning record once
 // the cloud's (which every device reads) can be read.
@@ -536,7 +475,7 @@ setTimeout(() => {
 // `version.txt` is rewritten by the deploy script, fetched with no-store so the
 // check itself can never be answered from cache, and the reload is guarded by a
 // session flag so a bad deploy cannot put the page in a refresh loop.
-export const BUILD = "20261223-063000";
+export const BUILD = "20261225-100000";
 
 // A build stamp is exactly what the deploy script writes: 20260916-130124.
 // Anything else — an HTML error page, a proxy notice, an offline fallback — is

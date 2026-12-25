@@ -147,16 +147,31 @@ function boot(canvas, coins, wide) {
     root.classList.toggle('world-rest', !heroVisible);
   };
 
+  // Where the wheel stands on the Markets page: beside the headline on a wide
+  // screen, in the space above the words on a phone. Measured from the page, so
+  // a notice above the headline moves the wheel down with it.
+  function stage() {
+    const hero = heroEl();
+    if (!hero) return null;
+    const box = hero.getBoundingClientRect(), words = hero.querySelector('h1')?.getBoundingClientRect();
+    const top = box.top + scrollY;
+    if (width > 860) return { x: box.left + box.width * 0.74, y: top + box.height * 0.5 };
+    return { x: width / 2, y: top + Math.max(110, ((words?.top ?? box.bottom) + scrollY - top) * 0.52) };
+  }
   function resize() {
     width = canvas.clientWidth || innerWidth;
     height = canvas.clientHeight || innerHeight;
     renderer.setSize(width, height, false);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(width, height);
-    ring.resize(width, height, sideWidth());
+    ring.resize(width, height, sideWidth(), stage());
     needsRender = true;
   }
-  new ResizeObserver(resize).observe(canvas);
+  const sizes = new ResizeObserver(resize);
+  sizes.observe(canvas);
+  const notices = document.getElementById('banner');
+  if (notices) sizes.observe(notices);
+  addEventListener('cv:hero', resize); // the Markets page has drawn its headline
   resize();
   ring.show(page, routeNow().params, 0);
   checkHero();

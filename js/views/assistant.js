@@ -46,7 +46,7 @@ export async function render(el, [symParam]) {
     <div class="page-head"><div><h1>Assistant</h1><p>Decision support, not a forecast of profit. Answers are built on your device from live prices, indicator signals, backtests and a forecast whose accuracy is measured; a language model, if you turn one on, only rewords that verified answer. Each answer says what it used, and where the evidence is thin it says so. Your questions stay on this device unless you connect your own AI server. It cannot place trades. Not financial advice.</p></div><div class="row"><button class="btn sm" type="button" id="assistantStop" disabled>Stop</button><button class="btn sm ghost" type="button" id="assistantClear">Clear chat</button></div></div>
     <div class="chat">
       <div class="card chat-box">
-        <div class="chat-log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="chat-log" id="log" tabindex="0" role="log" aria-live="polite" aria-label="Conversation"></div>
         <div class="suggest" id="suggest"></div>
         <form class="chat-input" id="form">
           <label class="sr-only" for="q">Ask about a coin, the market or your simulated account</label>
