@@ -117,8 +117,7 @@ for (const [name, hash, sel, re, ms, rowSel, minRows] of pages) {
   console.log(`page ${name.padEnd(13)} ${problem ? `✗ ${problem}` : `✓${rowSel ? ` (${n} rows)` : ''}`}`);
   rows.push({ sym: `page:${name}`, iv: '', ok: !problem, problems: problem ? [problem] : [] });
 }
-// The 3D world: three.js must come through the page's CSP and import map from the
-// CDN. A runner without a GPU may have no WebGL, which the page handles (no-webgl);
+// The 3D world: its built file must load through the page's CSP. A runner without a GPU may have no WebGL, which the page handles (no-webgl);
 // a world that fails to load where WebGL works is the failure.
 {
   const blocked = [];

@@ -843,7 +843,8 @@ test('every module imports the helpers it calls', async () => {
 
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const f = path.join(dir, e.name);
-    return e.isDirectory() ? walk(f) : f.endsWith('.js') ? [f] : [];
+    // a built file (*.min.js) shortens every name; its sources are scanned instead
+    return e.isDirectory() ? walk(f) : f.endsWith('.js') && !f.endsWith('.min.js') ? [f] : [];
   });
 
   const files = walk('js');

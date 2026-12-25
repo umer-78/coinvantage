@@ -25,6 +25,12 @@ const ICONS = {
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>',
+  futures: '<path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 7h6zM19 7l-3 7h6z"/>',
+  learn: '<path d="M12 6.5C10 5 7 4.5 3.5 4.8v13C7 17.500 10 18 12 19.500c2-1.500 5-2 8.500-1.700v-13C17 4.500 14 5 12 6.500z"/><path d="M12 6.500v13"/>',
+  record: '<path d="M9 4h6v3H9z"/><path d="M15 5.500h3V21H6V5.500h3"/><path d="m9 14 2 2 4-4.500"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.200 2 8 6"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.500 6.500 4 4"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
   // icon('chart') was used on the coin page but never defined, so the button
   // shipped with a blank 14x14 gap where its icon should be.
@@ -60,15 +66,23 @@ if (typeof document !== 'undefined') {
   }, true);
 }
 
-export function toast(msg, toneName = 'info', ms = 3500) {
+/** A short notice at the corner; `action` ({ label, run }) adds a button such as Undo. */
+export function toast(msg, toneName = 'info', ms = 3500, action = null) {
   let host = $('#toasts');
   if (!host) { host = document.createElement('div'); host.id = 'toasts'; document.body.append(host); }
   const t = document.createElement('div');
   t.className = `toast ${toneName}`;
   t.setAttribute('role', 'status');
   t.textContent = msg;
+  const leave = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn sm'; b.textContent = action.label;
+    b.addEventListener('click', () => { action.run(); leave(); });
+    t.append(b);
+  }
   host.append(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+  setTimeout(leave, ms);
 }
 
 export const skeleton = (rows = 6, h = 18) => `<div class="skel-wrap">${Array.from({ length: rows }, () => `<div class="skel" style="height:${h}px"></div>`).join('')}</div>`;

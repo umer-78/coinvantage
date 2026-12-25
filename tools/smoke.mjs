@@ -54,8 +54,8 @@ page.on('console', (m) => {
 });
 page.on('pageerror', (e) => { problems.push(`[${current}] pageerror: ${e.message}`); });
 
-// The first-visit risk disclosure is modal by design; accept it up front so the
-// test exercises the pages behind it.
+// The first-visit notice stands on every page until it is acknowledged; the
+// pages are checked as someone who has read it sees them.
 await page.addInitScript(() => { try { localStorage.setItem('cv:riskAck', 'true'); } catch { /* private mode */ } });
 await page.goto(BASE, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(1500);

@@ -30,6 +30,10 @@ import {
   sparklineSvg, TREND_WORDS,
 } from '../lib/selfimprove.js';
 
+const UNMEASURED = ['1s', '5s', '10s'];
+// Evidence folds away under the answer it supports, one press from sight.
+const more = (label, html) => (String(html || '').trim() ? `<details class="more"><summary>${label}</summary><div>${html}</div></details>` : '');
+
 export const title = (p) => (p[0] || 'Coin').toUpperCase();
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const SERIES = ['--series-1', '--series-2', '--series-3', '--series-5', '--series-7', '--series-4'];
@@ -38,7 +42,6 @@ const SERIES = ['--series-1', '--series-2', '--series-3', '--series-5', '--serie
 const INTERVALS = ['1s', '5s', '10s', '1m', '5m', '15m', '1h', '4h', '1d', '1w'];
 // Charts whose candles cover only seconds: the "bigger picture" row points to
 // the slower charts instead.
-const UNMEASURED = ['1s', '5s', '10s'];
 
 /** What the search for a simple direction rule found on this chart (TESTED_ACCURACY.directionRules). */
 function ruleSearchText(iv) {
@@ -71,23 +74,23 @@ export async function render(el, [symParam]) {
   el.innerHTML = `
     <div class="coin-head">
       ${coinLogo(coin, 44)}
-      <div>
+      <div class="coin-id">
         <div class="row"><h1>${esc(coin.name)}</h1><span class="chip">${esc(coin.symbol)}</span>${coin.rank ? `<span class="chip">#${coin.rank}</span>` : ''}
           <button class="star ${watchlist.has(coin.symbol) ? 'on' : ''}" id="star" aria-pressed="${watchlist.has(coin.symbol)}" aria-label="${watchlist.has(coin.symbol) ? 'Remove from watchlist' : 'Add to watchlist'}">${icon('star', 20)}</button></div>
         <div class="row"><span class="price num" id="px">${money(coin.price)}</span><span id="pxChg" style="font-size:16px">${changeHtml(coin.change24h)}</span><span class="chip" id="srcChip">…</span></div>
       </div>
-      <div class="row" style="margin-left:auto">
+      <div class="row coin-acts">
         <a class="btn" href="#/alerts/${esc(coin.symbol)}">${icon('alerts', 16)} Alert</a>
         ${tradable(coin.symbol) ? `<button class="btn" id="tradeBtn">${icon('exchanges', 16)} Trade</button>` : ''}
         <a class="btn primary" id="askAi" href="#/ai/${esc(coin.symbol)}">${icon('ai', 16)} Ask AI about ${esc(coin.symbol)}</a>
       </div>
     </div>
     ${stable ? `<div class="card" style="border-color:var(--warn);margin-bottom:14px"><p style="margin:0"><b>${esc(coin.symbol)} is a stablecoin</b>, designed to stay worth $1. Forecasts and buy or sell setups are not meaningful for it, so the readings below are for reference only and nothing from this page is logged to your forecast record or the AI's learning.</p></div>` : ''}
-    <div class="grid g4" style="margin-bottom:14px">
-      <div class="card stat"><span class="k">Market cap</span><span class="v">${compact(coin.marketCap)}</span></div>
-      <div class="card stat"><span class="k">Volume 24h</span><span class="v">${compact(coin.volume24h)}</span></div>
-      <div class="card stat"><span class="k">24h range</span><span class="v" id="range24" style="font-size:16px">${coin.low24h ? `${usd(coin.low24h)} – ${usd(coin.high24h)}` : '—'}</span></div>
-      <div class="card stat"><span class="k">All-time high</span><span class="v">${usd(coin.ath)}</span><span class="s muted">${coin.ath ? `${pct((coin.price / coin.ath - 1) * 100, 1)} from ATH` : ''}</span></div>
+    <div class="figures four">
+      <div class="stat"><span class="k">Market cap</span><span class="v">${compact(coin.marketCap)}</span></div>
+      <div class="stat"><span class="k">Volume 24h</span><span class="v">${compact(coin.volume24h)}</span></div>
+      <div class="stat"><span class="k">24h range</span><span class="v" id="range24" style="font-size:16px">${coin.low24h ? `${usd(coin.low24h)} – ${usd(coin.high24h)}` : '—'}</span></div>
+      <div class="stat"><span class="k">All-time high</span><span class="v">${usd(coin.ath)}</span><span class="s muted">${coin.ath ? `${pct((coin.price / coin.ath - 1) * 100, 1)} from ATH` : ''}</span></div>
     </div>
     <div class="coin-layout">
       <div class="stack c-chart">
@@ -110,7 +113,7 @@ export async function render(el, [symParam]) {
             <span class="fine" id="drawHint">Tap two points on the chart to place a trend line.</span>
           </div>
           <div class="chart-box" id="chart"></div>
-          <p class="fine" style="margin:6px 4px 0">Scroll or pinch to zoom, drag to pan, double-click to reset. The shaded fan is the AI forecast: the inner band held half of the real outcomes in testing, the outer one 8 in 10, and the bright line runs through its middle (dashed when no direction was measured).</p>
+          <details class="more chart-help"><summary>How to read and move this chart</summary><p>Scroll or pinch to zoom, drag to pan, double-click to reset. The shaded fan is the AI forecast: the inner band held half of the real outcomes in testing, the outer one 8 in 10, and the bright line runs through its middle (dashed when no direction was measured).</p></details>
         </div>
         <div class="card" id="summaryCard" hidden></div>
       </div>
@@ -537,13 +540,13 @@ export async function render(el, [symParam]) {
   let aiSig = { key: '', v: null };
   function aiSignalHtml() {
     // only on real exchange candles: on demo or CoinGecko data its trades would be invented
-    if (!st.tested) return `<div class="ai-signal fine" style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px"><b>AI signal</b> — none here: ${esc(coin.symbol)} has no exchange candles on this chart (only CoinGecko's line or demo data), and the rules were only tested on exchange candles.</div>`;
+    if (!st.tested) return `<div class="ai-signal fine"><b>AI signal</b> — none here: ${esc(coin.symbol)} has no exchange candles on this chart (only CoinGecko's line or demo data), and the rules were only tested on exchange candles.</div>`;
     if (AI_SITS_OUT.includes(st.interval)) {
       const bt = st.backtest?.ok && st.backtestIv === st.interval ? st.backtest : null;
       const why = bt && bt.tradeCount >= 5
         ? ` On these candles its rule would have made ${bt.tradeCount} trades and ${bt.totalReturnPct >= 0 ? '+' : '−'}${Math.abs(bt.totalReturnPct).toFixed(1)}% after fees, which is why.`
         : '';
-      return `<div class="ai-signal" style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px">
+      return `<div class="ai-signal">
         <div class="row spread"><b>AI signal · ${esc(st.interval)}</b><span class="chip" style="font-weight:700">SITS OUT</span></div>
         <p style="margin:6px 0 0">The AI trader works on 15m and slower charts. A typical move on the ${esc(INTERVAL_LABEL[st.interval] || st.interval)} chart is smaller than the fees on a trade, so it does not trade here.${why}</p>
         <p class="fine" style="margin:6px 0 0">Its reading on the charts it does trade is right below.</p></div>`;
@@ -551,7 +554,7 @@ export async function render(el, [symParam]) {
     // slower charts where its tested rules did not make money: it sits out there too
     const guard = profitGuard(DEFAULT_CONFIG, st.interval);
     if (!guard.trades) {
-      return `<div class="ai-signal" style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px">
+      return `<div class="ai-signal">
         <div class="row spread"><b>AI signal · ${esc(st.interval)}</b><span class="chip" style="font-weight:700">SITS OUT</span></div>
         <p style="margin:6px 0 0">${esc(profitGuardText(guard))}</p>
         <p class="fine" style="margin:6px 0 0">Its reading on the other charts is right below.</p></div>`;
@@ -588,12 +591,12 @@ export async function render(el, [symParam]) {
         </tbody></table></div>
         <p class="fine" style="margin:6px 0 0">The last ${pt.recent.length} shown. Real prices, but the rules were chosen on history that includes many of these candles, so this looks better than it will live; the record above is the one to expect.</p></details>`
       : `<p class="fine" style="margin:6px 0 0">It made no trades on ${esc(coin.symbol)} over these candles (holding from ${esc(day(pt.from))}: ${sg(pt.holdPct)}).</p>`;
-    return `<div class="ai-signal" style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px">
+    return `<div class="ai-signal">
       <div class="row spread"><b>AI signal · ${a.tested ? `tested ${esc(st.interval)} rule` : `rule untested on ${esc(st.interval)}`}</b><span class="chip ${tone}" style="font-weight:700">${label}</span></div>
       <p style="margin:6px 0 0">${what}</p>
-      <p class="fine" style="margin:6px 0 0">${rec} Simulated, fees included; a record is not a promise.</p>
-      <p class="fine" id="aiLive" style="margin:6px 0 0" hidden></p>
-      ${past}</div>`;
+      ${more('Its record', `<p class="fine">${rec} Simulated, fees included; a record is not a promise.</p>
+      <p class="fine" id="aiLive" hidden></p>
+      ${past}`)}</div>`;
   }
 
   // What the AI trader does with this coin: whether it holds it, the rules it
@@ -630,7 +633,8 @@ export async function render(el, [symParam]) {
         : `On the last closed ${chart} candle its buy rule is met${rules.marketFilter ? ' (its Bitcoin-trend filter is checked on the Trading page)' : ''}; it buys at its next check if it has a free slot and the cash.${longSetup ? '' : ' The chart score shows no long setup above; the trader follows its own tested rule, not the score.'}`;
     }
     const html = `<div class="mt" style="border-top:1px solid var(--border);padding-top:10px"><div class="row spread"><b>AI trader on ${esc(sym)}</b><a class="fine" href="#/trader">Trading →</a></div>
-      <p class="fine" style="margin:6px 0 0">${esc(status)} ${perCoin?.[sym] ? 'It trades rules chosen on this coin\'s own daily history: ' : customRules ? 'It trades your own rules: ' : `Its rules on ${esc(chart)}: `}${esc(rulesInWords(rules))} Simulated money only.</p></div>`;
+      <p class="fine" style="margin:6px 0 0">${esc(status)}</p>
+      ${more('The rules it follows', `<p class="fine">${perCoin?.[sym] ? 'It trades rules chosen on this coin\'s own daily history: ' : customRules ? 'It trades your own rules: ' : `Its rules on ${esc(chart)}: `}${esc(rulesInWords(rules))} Simulated money only.</p>`)}</div>`;
     aiNote = { key, html };
     return html;
   }
@@ -661,14 +665,12 @@ export async function render(el, [symParam]) {
     const sumCard = $('#summaryCard', el);
     if (sumCard) {
       const html = sig.ok ? summaryHtml(sig) : '';
-      sumCard.innerHTML = html ? `<div class="card-h"><h3>${icon('ai', 16)} In plain words · ${esc(st.interval)}</h3></div>${html.replace('<div class="summary mt">', '<div class="summary">')}` : '';
+      sumCard.innerHTML = html;
       sumCard.hidden = !html;
     }
     if (!sig.ok) { card.innerHTML = `<h3>Signal</h3><p class="muted">${esc(sig.reason)}</p>`; return; }
-    const pos = (sig.score + 100) / 2;
     const plan = sig.plan;
     const meter = signalMeter(sig.score);
-    const meterTone = meter.tone === 'up' ? 'up' : meter.tone === 'down' ? 'down' : 'flat';
     const warnings = riskWarnings({
       // the AI's signal card already says why it sits out on short charts
       signal: sig, forecast: st.fcView || st.forecast, backtest: aiSitsOut(st.interval) ? null : st.backtest, interval: st.interval,
@@ -682,24 +684,25 @@ export async function render(el, [symParam]) {
         ? `In the release test (${TESTED_ACCURACY.testsPerInterval} forecasts on ${st.interval}) the forecast engine was right ${TESTED_ACCURACY[st.interval]}% of the time against a ${TESTED_ACCURACY.baseline[st.interval]}% baseline, so it has no measured edge on this chart. A probability shown here is background, not a reason to act.`
         : `The forecast engine has never been tested on the ${st.interval} chart, so it has no measured accuracy here. A probability shown here is background, not a reason to act.`,
     });
+    // "No measured edge" is true of the chart, not news about today: it is said
+    // in one line, and the test behind it folds under it.
+    const noEdge = warnings.find((w) => w.key === 'no-edge');
+    const today = warnings.filter((w) => w !== noEdge);
+    const rate = upRateFor(st.interval, sig.score);
     card.innerHTML = `
-      <div class="card-h"><h3>${icon('bolt', 16)} Trade signal · ${st.interval}</h3><span class="fine">${INTERVAL_LABEL[st.interval]} candles</span></div>
+      <div class="card-h"><h3>${icon('bolt', 16)} Trade signal</h3><span class="fine">${INTERVAL_LABEL[st.interval]} candles</span></div>
       ${aiSignalHtml()}
-      <div class="fine" style="margin-bottom:4px"><b>Bigger picture</b> — the same reading on the tested charts${UNMEASURED.includes(st.interval) ? `, since the ${esc(st.interval)} chart only shows moves of seconds` : ''}</div>
-      <div class="mtf">${['15m', '1h', '4h', '1d'].map((iv) => { const s = mtfCache[iv]; return `<div${iv === st.interval ? ' class="on"' : ''}><div class="k">${iv}</div><div class="v ${s?.ok ? s.tone : 'flat'}">${s?.ok ? s.text : '—'}</div></div>`; }).join('')}</div>
-      ${conf ? `<p class="combined mt">All timeframes together: <b class="${conf.tone}">${conf.text}</b> (${conf.score > 0 ? '+' : ''}${conf.score}). Below: the ${esc(st.interval)} chart alone.</p>` : ''}
-      <div class="fine mt" style="margin-bottom:4px"><b>Chart reading · ${esc(st.interval)}</b> — what the indicators say now, not a trade call</div>
-      <div class="verdict">
-        <div><div class="big ${sig.tone}">${sig.text}</div><div class="fine">Indicator agreement ${sig.score > 0 ? '+' : ''}${sig.score} / 100 — not a probability</div></div>
-        <div style="flex:1"><div class="scorebar"><i style="left:${pos}%"></i></div><div class="row spread fine" style="margin-top:4px"><span>Strong fall</span><span>No clear trend</span><span>Strong rise</span></div></div>
+      <div class="read">
+        <div class="row spread"><span class="k">This chart reads</span><span class="fine">${sig.score > 0 ? '+' : ''}${sig.score} of 100</span></div>
+        <div class="big ${sig.tone}">${sig.text}</div>
+        <div class="meter-track" role="img" aria-label="${esc(meter.label)}: ${sig.score} on a scale from minus 100 to 100"><i class="meter-needle" style="left:${meter.pos}%"></i></div>
+        <div class="row spread fine"><span>Strong fall</span><span>Strong rise</span></div>
       </div>
-      <div class="signal-meter mt">
-        <div class="row spread"><b>Momentum</b><span class="chip ${meterTone}">${esc(meter.label)}</span></div>
-        <div class="meter-track" style="margin-top:8px"><i class="meter-needle" style="left:${meter.pos}%"></i></div>
-        <div class="meter-labels fine" style="margin-top:4px"><span>Strong fall</span><span>Falling</span><span>Flat</span><span>Rising</span><span>Strong rise</span></div>
-        <p class="fine" style="margin:6px 0 0">Conventional strength meter for how far the indicators are extended. The measured record is separate: ${(() => { const b = upRateFor(st.interval, sig.score); return b ? `on ${esc(st.interval)}, readings like this were followed by a higher price <b>${b.upRatePct}%</b> of the time` : `how often readings like this were followed by a higher price has not been measured on ${esc(st.interval)} (it was measured on 15m, 1h, 4h and 1d)`; })()} — a high score means the move is extended, not that it will continue.</p>
-      </div>
-      ${warnings.length ? `<div class="risk-list mt">${warnings.map((w) => `<div class="risk-item ${w.level}">${icon('info', 14)}<span>${esc(w.text)}</span></div>`).join('')}</div>` : ''}
+      <div class="mtf" aria-label="The same reading on the other charts">${['15m', '1h', '4h', '1d'].map((iv) => { const x = mtfCache[iv]; return `<div${iv === st.interval ? ' class="on"' : ''}><div class="k">${iv}</div><div class="v ${x?.ok ? x.tone : 'flat'}">${x?.ok ? x.text : '—'}</div></div>`; }).join('')}</div>
+      ${conf ? `<p class="fine together">All four together: <b class="${conf.tone}">${conf.text}</b> (${conf.score > 0 ? '+' : ''}${conf.score})</p>` : ''}
+      ${more('What a reading like this is worth', `<p class="fine">It measures how strongly the indicators agree right now. It is not a probability and not a trade call. ${rate ? `On ${esc(st.interval)}, readings like this were followed by a higher price <b>${rate.upRatePct}%</b> of the time.` : `How often readings like this were followed by a higher price has not been measured on ${esc(st.interval)} (it was measured on 15m, 1h, 4h and 1d).`} A high score means the move is already extended, not that it will continue.</p>
+        ${noEdge ? `<p class="fine">${esc(noEdge.text)}</p>` : ''}`)}
+      ${today.length ? `<div class="risk-list mt">${today.map((w) => `<div class="risk-item ${w.level}">${icon('info', 14)}<span>${esc(w.text)}</span></div>`).join('')}</div>` : ''}
       ${plan ? `
         <h3 class="mt" style="margin-bottom:8px">${esc(plan.title)}</h3>
         <p class="fine" style="margin:0 0 8px">${(() => {
@@ -716,11 +719,9 @@ export async function render(el, [symParam]) {
           <div><div class="k">Take-profit 2 / 3</div><div class="v up">${money(plan.takeProfits[1])} / ${money(plan.takeProfits[2])}</div></div>
         </div>
         <ul class="reasons mt">${(plan.exits || plan.exitRules.map((text) => ({ text }))).map((r) => `<li class="s">${esc(r.text).replace('{price}', r.price != null ? money(r.price) : '')}</li>`).join('')}</ul>`
-      : `<h3 class="mt" style="margin-bottom:8px">No trade — wait for a trigger</h3><ul class="reasons">${sig.waitFor.map((w) => `<li class="b">${esc(w)}</li>`).join('')}</ul>`}
+      : `<h3 class="mt" style="margin-bottom:8px">No trade: wait for a trigger</h3><ul class="reasons">${sig.waitFor.map((w) => `<li class="b">${esc(w)}</li>`).join('')}</ul>`}
       ${aiTraderHtml(sig)}
-      <details class="mt"><summary class="fine" style="cursor:pointer">Why this signal (${sig.reasons.bullish.length} bullish · ${sig.reasons.bearish.length} bearish)</summary>
-        <ul class="reasons mt">${sig.reasons.bullish.map((r) => `<li class="b">${esc(r)}</li>`).join('')}${sig.reasons.bearish.map((r) => `<li class="s">${esc(r)}</li>`).join('')}</ul>
-      </details>`;
+      ${more(`Why this reading: ${sig.reasons.bullish.length} for a rise, ${sig.reasons.bearish.length} for a fall`, `<ul class="reasons">${sig.reasons.bullish.map((r) => `<li class="b">${esc(r)}</li>`).join('')}${sig.reasons.bearish.map((r) => `<li class="s">${esc(r)}</li>`).join('')}</ul>`)}`;
     fillAiLive();
   }
 
@@ -738,17 +739,28 @@ export async function render(el, [symParam]) {
       dur: (bars) => horizonText(st.interval, bars),
     });
     if (!sum.steps.length && sum.verdict === 'NO READING') return '';
+    const fc = st.forecast?.ok ? st.fcView || st.forecast : null;
+    const held = fc && /([\d.]+)% of the time/.exec(coverage('band80'))?.[1];
+    const waits = sig.plan ? [] : (sig.waitFor || []).slice(0, 2);
+    const plan = sig.plan;
+    const conf = confluence(mtfCache);
+    const step = (x) => `<dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd>`;
     return `
-      <div class="summary mt">
-        <div class="row spread">
-          <span class="chip ${sum.tone === 'warn' ? 'warn' : sum.tone}"><b>${esc(sum.verdict)}</b></span>
-          <span class="fine" title="${esc(sum.confidenceWhy || '')}">${esc(sum.confidence)} confidence</span>
-        </div>
-        ${sum.confidenceWhy ? `<p class="fine" style="margin:6px 0 0">${esc(sum.confidenceWhy)}</p>` : ''}
-        <p class="mt" style="margin-bottom:10px">${esc(sum.headline)}</p>
-        <dl class="steps">${sum.steps.map((x) => `<dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd>`).join('')}</dl>
-        ${sum.caveats.map((c) => `<p class="fine" style="margin:6px 0 0">${esc(c)}</p>`).join('')}
-      </div>`;
+      <div class="card-h"><h3>${icon('ai', 16)} The short version</h3><span class="chip ${sum.tone === 'warn' ? 'warn' : sum.tone}">${esc(sum.verdict.charAt(0) + sum.verdict.slice(1).toLowerCase())}</span></div>
+      <p class="short-lead">${esc(sum.headline)}</p>
+      <div class="short-facts">
+        <div><span class="k">${fc ? `In ${esc(horizonText(st.interval, fc.horizon))} it is likely between` : 'Where it may go'}</span>
+          <b>${fc ? `${money(fc.range.p10)} and ${money(fc.range.p90)}` : st.forecast ? 'No forecast on this chart' : 'Working it out…'}</b>
+          <span class="fine">${held ? `Ranges like this held ${held}% of the time in tests.` : fc ? 'This chart was never tested.' : ''}</span></div>
+        <div><span class="k">Up or down?</span>
+          <b class="${conf ? conf.tone : 'flat'}">${conf ? esc(conf.text) : 'Not enough charts to say'}</b>
+          <span class="fine">${conf ? 'What the 15m to 1d charts show together now. No model here has beaten chance at calling the next move.' : ''}</span></div>
+        <div><span class="k">${plan ? (plan.side === 'long' ? 'Where the idea is wrong' : 'Level to watch') : 'What would change it'}</span>
+          ${plan ? `<b>${money(plan.stopLoss, { dp: st.dp })}</b><span class="fine">${plan.side === 'long' ? `A close below it, ${plan.riskPct}% down, ends the setup.` : 'A close beyond it ends the setup.'}</span>`
+    : waits.length ? `<ul>${waits.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '<b>No trigger yet</b>'}</div>
+      </div>
+      ${more('The full reading', `<dl class="steps">${sum.steps.map(step).join('')}</dl>`)}
+      ${more('How far to trust it', `<p>${esc(sum.confidence.charAt(0).toUpperCase() + sum.confidence.slice(1))} confidence. ${esc(sum.confidenceWhy || '')}</p>${sum.caveats.map((c) => `<p>${esc(c)}</p>`).join('')}`)}`;
   }
 
   // ------------------------------------------------------------ AI forecast
@@ -940,20 +952,16 @@ export async function render(el, [symParam]) {
       </div>
       <div class="conditions" aria-label="How far to trust this forecast">
         <span class="chip ${measuredRange ? 'up' : 'warn'}">Range: ${measuredRange ? 'tested' : 'not tested on this chart'}</span>
-        <span class="chip ${reliable ? 'up' : 'warn'}">Direction: ${reliable ? 'tested' : 'not better than chance'}</span>
+        <span class="chip ${reliable ? 'up' : 'warn'}">Up or down: ${reliable ? 'tested' : 'no better than chance'}</span>
         <span class="chip">${esc(st.interval)} chart · ${st.candles.length.toLocaleString('en-US')} candles${st.tested ? ' · live' : ' · demo data'}</span>
       </div>
-      ${fc.range.p05 ? `<dl class="kv mt"><dt>90% range</dt><dd>${usd(fc.range.p05)} – ${usd(fc.range.p95)} <span class="fine">${coverage('band90')}</span></dd></dl>` : ''}
-      <div class="${reliable ? 'prob mt' : 'mt'}">${reliable ? ring(shown) : ''}
-        <div class="stack" style="gap:4px">
-          <div>Next <b>${horizonText(st.interval, fc.horizon)}</b>: ${dirTxt}</div>
-          ${fc.leanRemoved ? `<div class="fine">Half the time it ends between <b>${usd(fc.range.p25)} – ${usd(fc.range.p75)}</b> — ${coverage('band50')}</div>` : `<div class="fine">Target ≈ <b>${usd(fc.targetPrice)}</b> (${pct(fc.expectedReturnPct)})</div>`}
-          ${moveCallHtml(fc)}
-          <div class="fine">${directionTestedText()}</div>
-          ${reliable ? `<div class="fine">${trustNote(trust)}</div>` : `<div class="fine">${rawLeanNote(fc)}</div>`}
-        </div>
-      </div>
-      <details class="mt fc-more"><summary class="fine">Its record, the cross-check models and calibration</summary>
+      <div class="row fc-h"><span class="fine">Look ahead</span><div class="seg" id="hSeg">${[Math.max(3, Math.round(st.horizon / 2)), DEFAULT_HORIZON[st.interval] || 12, (DEFAULT_HORIZON[st.interval] || 12) * 2].filter((v, i, a) => a.indexOf(v) === i).map((h) => `<button data-v="${h}" class="${h === st.horizon ? 'on' : ''}">${horizonText(st.interval, h)}</button>`).join('')}</div></div>
+      ${reliable ? `<div class="prob mt">${ring(shown)}<div>Next <b>${horizonText(st.interval, fc.horizon)}</b>: ${dirTxt}</div></div>` : ''}
+      ${more('How big a move, and the other ranges', `${moveCallHtml(fc)}
+        ${fc.leanRemoved ? `<p class="fine">Half the time it ends between <b>${usd(fc.range.p25)} – ${usd(fc.range.p75)}</b>: ${coverage('band50')}.</p>` : `<p class="fine">Target ≈ <b>${usd(fc.targetPrice)}</b> (${pct(fc.expectedReturnPct)})</p>`}
+        ${fc.range.p05 ? `<p class="fine">Nine times in ten between <b>${usd(fc.range.p05)} – ${usd(fc.range.p95)}</b>: ${coverage('band90')}.</p>` : ''}`)}
+      ${more('Why it does not say up or down'.replace('does not say', reliable ? 'says' : 'does not say'), `<p class="fine">${directionTestedText()}</p><p class="fine">${reliable ? trustNote(trust) : rawLeanNote(fc)}</p>`)}
+      <details class="more fc-more"><summary>Your forecast record, cross-check models and calibration</summary>
       <div class="learning-box mt">
         <div class="row spread"><b>Your forecast record</b><span class="chip ${trendCls}">${esc(TREND_WORDS[ls.trend] || ls.trend)}</span></div>
         <div class="grid g2" style="margin-top:8px">
@@ -982,7 +990,6 @@ export async function render(el, [symParam]) {
       </dl>
       </details>
       ${timingCardBlock()}
-      <div class="row mt"><span class="fine">Horizon</span><div class="seg" id="hSeg">${[Math.max(3, Math.round(st.horizon / 2)), DEFAULT_HORIZON[st.interval] || 12, (DEFAULT_HORIZON[st.interval] || 12) * 2].filter((v, i, a) => a.indexOf(v) === i).map((h) => `<button data-v="${h}" class="${h === st.horizon ? 'on' : ''}">${horizonText(st.interval, h)}</button>`).join('')}</div></div>
       <div id="histLine" class="mt"></div>`;
     bindSeg($('#hSeg', el), (v) => { st.horizon = +v; $('#fcCard', el).innerHTML = `<div class="row"><span class="spinner"></span><b>Re-training for ${horizonText(st.interval, +v)}…</b></div>`; runAi(); });
     paintHistLine();
@@ -1155,7 +1162,7 @@ export async function render(el, [symParam]) {
                 : `<div class="stat"><span class="k">Expected move</span><span class="v ${fc.expectedReturnPct >= 0 ? 'up' : 'down'}">${pct(fc.expectedReturnPct)}</span></div>
               <div class="stat"><span class="k">Target</span><span class="v">${usd(fc.targetPrice)}</span></div>`}
             </div>
-            <div class="kv">
+            <dl class="kv">
               <dt>80% range at horizon</dt><dd>${usd(fc.range.p10)} – ${usd(fc.range.p90)} <span class="muted">(${coverage('band80')})</span></dd>
               ${fc.range.p05 ? `<dt>90% range at horizon</dt><dd>${usd(fc.range.p05)} – ${usd(fc.range.p95)} <span class="muted">(${coverage('band90')})</span></dd>` : ''}
               ${st.learned ? `<dt>AI learning <a class="fine" href="#/learn">(how it learns)</a></dt><dd>learned blend ${(st.learned.blendProb * 100).toFixed(1)}% up · <span class="muted">${(() => {
@@ -1170,7 +1177,7 @@ export async function render(el, [symParam]) {
               <dt>Naive baseline (always predict usual direction)</dt><dd>${(e.baseline * 100).toFixed(1)}%</dd>
               <dt>Test period</dt><dd>${(() => { const sameDay = new Date(e.validationFrom).toDateString() === new Date(e.validationTo).toDateString(); return sameDay ? `${dateTime(e.validationFrom)} → ${new Date(e.validationTo).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `${dateTime(e.validationFrom, false)} → ${dateTime(e.validationTo, false)}`; })()}</dd>
               <dt>Candles analysed</dt><dd>${fc.candlesUsed.toLocaleString()} · ${fc.computeMs} ms</dd>
-            </div>
+            </dl>
             ${fc.notes.filter((n) => !/recent unseen cases/.test(n)).length ? `<ul class="reasons">${fc.notes.filter((n) => !/recent unseen cases/.test(n)).map((n) => `<li class="s">${esc(n)}</li>`).join('')}</ul>` : ''}
           </div>
         </div>
@@ -1179,9 +1186,9 @@ export async function render(el, [symParam]) {
           ${fc.models.map((m) => `<tr style="cursor:default"><td class="l wrap"><b>${esc(m.name)}</b></td><td class="${m.probUp >= 0.5 ? 'up' : 'down'}">${m.probUp !== null ? (m.probUp * 100).toFixed(1) + '%' : '—'}</td>
             <td>${m.accuracy !== null ? (m.accuracy * 100).toFixed(1) + '%' : '—'}<span class="acc-bar hide-p"><i style="width:${Math.max(0, Math.min(100, ((m.accuracy ?? 0.5) - 0.3) / 0.4 * 100))}%"></i></span></td><td>${m.weightPct}%</td></tr>`).join('')}
         </tbody></table></div>
-        <p class="fine mt">How it works: each model is trained on this coin's own history, then tested on the most recent period it never saw. Models that predicted better get more weight. Crypto is noisy: a direction rate only counts as an edge when it beats the baseline over enough tests that luck cannot explain it, and nothing is certain.</p>
+        ${more('How the models work and how they were tested', `<p class="fine">How it works: each model is trained on this coin's own history, then tested on the most recent period it never saw. Models that predicted better get more weight. Crypto is noisy: a direction rate only counts as an edge when it beats the baseline over enough tests that luck cannot explain it, and nothing is certain.</p>
         <p class="fine">Independent tests of this engine, every forecast made only with data available at the time. The latest${ro ? ` (${ro.tests.toLocaleString('en-US')} forecasts on ${ro.coins} coins, ${esc(ro.measuredOn)})` : ''} called the direction right <b>${ro ? ro.hit : TESTED_ACCURACY.all}%</b> of the time, against <b>${ro ? ro.baseline : TESTED_ACCURACY.allBaseline}%</b> for ignoring it and always naming whichever direction turned out commoner for each coin over its forecasts (with ten forecasts a coin, that bar sits above 50% even by chance). By timeframe: ${['1m', '5m', '15m', '1h', '4h', '1d'].filter((iv) => rc?.[iv]).map((iv) => `${iv} ${rc[iv].hit.toFixed(1)}% vs ${rc[iv].baseline.toFixed(1)}%`).join(' · ')}. The release test before it (${TESTED_ACCURACY.tests.toLocaleString('en-US')} forecasts on ${TESTED_ACCURACY.coins} major coins, ${esc(TESTED_ACCURACY.measuredOn)}) had ${TESTED_ACCURACY.all}% against ${TESTED_ACCURACY.allBaseline}%.${UNMEASURED.includes(st.interval) ? ` <b class="warn">This engine has never been tested on the ${esc(INTERVAL_LABEL[st.interval] || st.interval)} chart, so it has no measured accuracy here. Second charts are for watching price move — use the 5m chart or slower for a forecast you can judge.</b>` : (TESTED_ACCURACY.noEdge || []).includes(st.interval) ? ` <b class="warn">On the ${esc(INTERVAL_LABEL[st.interval] || st.interval)} chart it scored ${rc?.[st.interval] ? `${rc[st.interval].hit}% against a ${rc[st.interval].baseline}% baseline in the latest test` : `${TESTED_ACCURACY[st.interval]}% against a ${TESTED_ACCURACY.baseline[st.interval]}% baseline`} — no edge. Read this forecast as background, not as a reason to trade.</b>` : st.interval === '1w' ? ` <b class="warn">The weekly chart has too few candles to test, so nothing here has a measured accuracy.</b>` : ''}</p>
-        <p class="fine">Overall the engine did <b>not</b> beat that baseline in either test, and it is listed as having no edge on ${(TESTED_ACCURACY.noEdge || []).join(', ')}. ${esc(TESTED_ACCURACY.caveat)} Treat the probability below as a description of what the indicators imply, not as a reason to act.</p>`;
+        <p class="fine">Overall the engine did <b>not</b> beat that baseline in either test, and it is listed as having no edge on ${(TESTED_ACCURACY.noEdge || []).join(', ')}. ${esc(TESTED_ACCURACY.caveat)} Treat the probability below as a description of what the indicators imply, not as a reason to act.</p>`)}`;
       body.insertAdjacentHTML('beforeend', timingSection());
       const lc = new LineChart($('#fcChart', body), { height: 300, yFormat: (v) => money(v), xFormat: (x) => shortTime(x, st.interval), tooltipX: (x) => dateTime(x) });
       st.charts.push(lc);
