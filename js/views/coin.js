@@ -855,6 +855,8 @@ export async function render(el, [symParam]) {
 
   // Measured share of real outcomes that landed inside a forecast range: this
   // chart's own test where it was run, and the whole release test beside it.
+  // "held 77.8% of the time on 1h across ..." as a few words, for a table row
+  const coverageShort = (band) => { const held = /([\d.]+)% of the time/.exec(coverage(band))?.[1]; return held ? `held ${held}%` : ''; };
   function coverage(band) {
     const x = (st.fcView || st.forecast)?.leanRemoved && FORECAST_TESTED.centred[st.interval];
     if (typeof x?.[band] === 'number') return `held ${x[band]}% of the time on ${esc(st.interval)} across ${x.tests.toLocaleString('en-US')} tests on ${x.coins} coins (${x.tests === FORECAST_TESTED.perChart ? FORECAST_TESTED.measuredOn : FORECAST_TESTED.centredMeasuredOn})${x.widen && x.asDrawnBefore?.[band] != null ? `; drawn ${Math.round((x.widen - 1) * 100)}% wider here, ${x.asDrawnBefore[band]}% without the widening on the same candles, which the width was not fitted on` : ''}`;
@@ -989,8 +991,7 @@ export async function render(el, [symParam]) {
         <dt>Measured 90% band coverage</dt><dd>${typeof TESTED_ACCURACY.band90?.[st.interval] === 'number' ? TESTED_ACCURACY.band90[st.interval] + '%' : '—'} <span class="muted">target ~90%</span></dd>
       </dl>
       </details>
-      ${timingCardBlock()}
-      <div id="histLine" class="mt"></div>`;
+      ${more('When it may turn, and what past years say', `${timingCardBlock()}<div id="histLine" class="mt"></div>`)}`;
     bindSeg($('#hSeg', el), (v) => { st.horizon = +v; $('#fcCard', el).innerHTML = `<div class="row"><span class="spinner"></span><b>Re-training for ${horizonText(st.interval, +v)}…</b></div>`; runAi(); });
     paintHistLine();
   }
@@ -1004,7 +1005,6 @@ export async function render(el, [symParam]) {
     const main = t.rising ? t.peak : t.trough;
     const trust = timingTrust(st.interval);
     return `
-      <h3 class="mt" style="margin-bottom:6px">How long the move lasts — and when it turns</h3>
       ${trust.level === 'bad' ? `<div class="banner" style="margin:0 0 10px">${icon('info', 16)} ${esc(trust.text)}</div>` : ''}
       <div class="grid g2">
         <div><div id="tmChart"></div>
@@ -1163,8 +1163,8 @@ export async function render(el, [symParam]) {
               <div class="stat"><span class="k">Target</span><span class="v">${usd(fc.targetPrice)}</span></div>`}
             </div>
             <dl class="kv">
-              <dt>80% range at horizon</dt><dd>${usd(fc.range.p10)} – ${usd(fc.range.p90)} <span class="muted">(${coverage('band80')})</span></dd>
-              ${fc.range.p05 ? `<dt>90% range at horizon</dt><dd>${usd(fc.range.p05)} – ${usd(fc.range.p95)} <span class="muted">(${coverage('band90')})</span></dd>` : ''}
+              <dt>80% range</dt><dd>${usd(fc.range.p10)} – ${usd(fc.range.p90)} <span class="muted">${coverageShort('band80')}</span></dd>
+              ${fc.range.p05 ? `<dt>90% range</dt><dd>${usd(fc.range.p05)} – ${usd(fc.range.p95)} <span class="muted">${coverageShort('band90')}</span></dd>` : ''}
               ${st.learned ? `<dt>AI learning <a class="fine" href="#/learn">(how it learns)</a></dt><dd>learned blend ${(st.learned.blendProb * 100).toFixed(1)}% up · <span class="muted">${(() => {
                 const earned = Object.values(st.learned.weights || {}).filter(Boolean).length;
                 const speaking = Object.entries(st.learned.votes || {}).filter(([k, v]) => v && st.learned.weights?.[k]).length;
@@ -1172,24 +1172,25 @@ export async function render(el, [symParam]) {
                 const where = st.learned.cloud ? `in the cloud's live record${st.learned.coins ? ` on ${st.learned.coins} coins` : ''}` : 'in this browser';
                 return same + (st.learned.champion === 'blend' ? `the blend makes the call: it beat the forecast ${where}` : `the forecast still makes the call: the blend has not beaten it ${where}`);
               })()}</span></dd>` : ''}
+            </dl>
+            ${more('How it scored on this coin', `<dl class="kv">
               <dt>Direction accuracy on unseen data</dt><dd>${e.accuracy !== null ? (e.accuracy * 100).toFixed(1) + '%' : '—'} <span class="muted">(${e.samples} tests${e.accuracyRange ? ` · 95% range ${(e.accuracyRange[0] * 100).toFixed(0)}–${(e.accuracyRange[1] * 100).toFixed(0)}%` : ''})</span></dd>
               <dt>Accuracy when models strongly agree</dt><dd>${e.confidentAccuracy !== null ? (e.confidentAccuracy * 100).toFixed(1) + '%' : '—'} <span class="muted">(${Math.round(e.confidentCoverage * 100)}% of the time)</span></dd>
               <dt>Naive baseline (always predict usual direction)</dt><dd>${(e.baseline * 100).toFixed(1)}%</dd>
               <dt>Test period</dt><dd>${(() => { const sameDay = new Date(e.validationFrom).toDateString() === new Date(e.validationTo).toDateString(); return sameDay ? `${dateTime(e.validationFrom)} → ${new Date(e.validationTo).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `${dateTime(e.validationFrom, false)} → ${dateTime(e.validationTo, false)}`; })()}</dd>
               <dt>Candles analysed</dt><dd>${fc.candlesUsed.toLocaleString()} · ${fc.computeMs} ms</dd>
-            </dl>
+            </dl>`)}
             ${fc.notes.filter((n) => !/recent unseen cases/.test(n)).length ? `<ul class="reasons">${fc.notes.filter((n) => !/recent unseen cases/.test(n)).map((n) => `<li class="s">${esc(n)}</li>`).join('')}</ul>` : ''}
           </div>
         </div>
-        <h3 class="mt" style="margin-bottom:6px">The models behind the forecast</h3>
-        <div class="tbl-wrap"><table class="tbl fit models-tbl"><thead><tr><th class="l">Model</th><th>Says up</th><th>Accuracy on unseen data</th><th>Weight</th></tr></thead><tbody>
+        <div class="fc-more mt">${more('The models behind the forecast', `<div class="tbl-wrap"><table class="tbl fit models-tbl"><thead><tr><th class="l">Model</th><th>Says up</th><th>Accuracy on unseen data</th><th>Weight</th></tr></thead><tbody>
           ${fc.models.map((m) => `<tr style="cursor:default"><td class="l wrap"><b>${esc(m.name)}</b></td><td class="${m.probUp >= 0.5 ? 'up' : 'down'}">${m.probUp !== null ? (m.probUp * 100).toFixed(1) + '%' : '—'}</td>
             <td>${m.accuracy !== null ? (m.accuracy * 100).toFixed(1) + '%' : '—'}<span class="acc-bar hide-p"><i style="width:${Math.max(0, Math.min(100, ((m.accuracy ?? 0.5) - 0.3) / 0.4 * 100))}%"></i></span></td><td>${m.weightPct}%</td></tr>`).join('')}
-        </tbody></table></div>
+        </tbody></table></div>`)}
         ${more('How the models work and how they were tested', `<p class="fine">How it works: each model is trained on this coin's own history, then tested on the most recent period it never saw. Models that predicted better get more weight. Crypto is noisy: a direction rate only counts as an edge when it beats the baseline over enough tests that luck cannot explain it, and nothing is certain.</p>
         <p class="fine">Independent tests of this engine, every forecast made only with data available at the time. The latest${ro ? ` (${ro.tests.toLocaleString('en-US')} forecasts on ${ro.coins} coins, ${esc(ro.measuredOn)})` : ''} called the direction right <b>${ro ? ro.hit : TESTED_ACCURACY.all}%</b> of the time, against <b>${ro ? ro.baseline : TESTED_ACCURACY.allBaseline}%</b> for ignoring it and always naming whichever direction turned out commoner for each coin over its forecasts (with ten forecasts a coin, that bar sits above 50% even by chance). By timeframe: ${['1m', '5m', '15m', '1h', '4h', '1d'].filter((iv) => rc?.[iv]).map((iv) => `${iv} ${rc[iv].hit.toFixed(1)}% vs ${rc[iv].baseline.toFixed(1)}%`).join(' · ')}. The release test before it (${TESTED_ACCURACY.tests.toLocaleString('en-US')} forecasts on ${TESTED_ACCURACY.coins} major coins, ${esc(TESTED_ACCURACY.measuredOn)}) had ${TESTED_ACCURACY.all}% against ${TESTED_ACCURACY.allBaseline}%.${UNMEASURED.includes(st.interval) ? ` <b class="warn">This engine has never been tested on the ${esc(INTERVAL_LABEL[st.interval] || st.interval)} chart, so it has no measured accuracy here. Second charts are for watching price move — use the 5m chart or slower for a forecast you can judge.</b>` : (TESTED_ACCURACY.noEdge || []).includes(st.interval) ? ` <b class="warn">On the ${esc(INTERVAL_LABEL[st.interval] || st.interval)} chart it scored ${rc?.[st.interval] ? `${rc[st.interval].hit}% against a ${rc[st.interval].baseline}% baseline in the latest test` : `${TESTED_ACCURACY[st.interval]}% against a ${TESTED_ACCURACY.baseline[st.interval]}% baseline`} — no edge. Read this forecast as background, not as a reason to trade.</b>` : st.interval === '1w' ? ` <b class="warn">The weekly chart has too few candles to test, so nothing here has a measured accuracy.</b>` : ''}</p>
-        <p class="fine">Overall the engine did <b>not</b> beat that baseline in either test, and it is listed as having no edge on ${(TESTED_ACCURACY.noEdge || []).join(', ')}. ${esc(TESTED_ACCURACY.caveat)} Treat the probability below as a description of what the indicators imply, not as a reason to act.</p>`)}`;
-      body.insertAdjacentHTML('beforeend', timingSection());
+        <p class="fine">Overall the engine did <b>not</b> beat that baseline in either test, and it is listed as having no edge on ${(TESTED_ACCURACY.noEdge || []).join(', ')}. ${esc(TESTED_ACCURACY.caveat)} Treat the probability below as a description of what the indicators imply, not as a reason to act.</p>`)}
+        ${more('How long the move lasts, and when it turns', timingSection())}</div>`;
       const lc = new LineChart($('#fcChart', body), { height: 300, yFormat: (v) => money(v), xFormat: (x) => shortTime(x, st.interval), tooltipX: (x) => dateTime(x) });
       st.charts.push(lc);
       const hist = st.candles.slice(-Math.max(60, fc.horizon * 5));
@@ -1201,7 +1202,8 @@ export async function render(el, [symParam]) {
         ...(fc.leanRemoved ? [{ name: 'Middle of the range', color: accent, dash: true, data: [{ x: last.t, y: last.c }, ...fc.path.map((p) => ({ x: p.t, y: p.p50 }))], width: 1.4 }] : []),
         { name: `AI predicted path${typeof TESTED_ACCURACY.recheck?.[st.interval]?.hit === 'number' ? ` (direction right ${TESTED_ACCURACY.recheck[st.interval].hit}% in tests)` : ''}`, color: cssVar('--forecast') || accent, data: [{ x: last.t, y: last.c }, ...(fc.rawPath || fc.path).map((p) => ({ x: p.t, y: p.p50 }))], width: 2.6 },
       ], { bands: [{ color: accent, alpha: 0.1, data: bandPts }, { color: accent, alpha: 0.2, data: band50 }], divider: last.t, dividerLabel: 'now' });
-      drawTimingChart(body);
+      // the timing chart measures its own box, so it is drawn when that box first opens
+      $('#tmChart', body)?.closest('details').addEventListener('toggle', () => drawTimingChart(body), { once: true });
       return;
     }
 

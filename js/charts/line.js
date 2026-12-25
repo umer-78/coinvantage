@@ -70,17 +70,23 @@ export class LineChart {
     if (this.o.zeroLine !== null) { ymin = Math.min(ymin, this.o.zeroLine); ymax = Math.max(ymax, this.o.zeroLine); }
     const pad = (ymax - ymin) * 0.08 || Math.abs(ymax) * 0.02 || 1;
     ymin -= pad; ymax += pad;
-    const axisW = 58, left = 6, top = 10, bottom = this.h - 22;
+    const left = 6, top = 10, bottom = this.h - 22;
+    // The price labels set the width they need: "$58,000.00" was cut off at a
+    // fixed 58px. Cents go when every label on the axis is a whole number.
+    ctx.font = '11px system-ui';
+    const ticks = niceTicks(ymin, ymax, Math.max(3, Math.floor(this.h / 60)));
+    let tickText = ticks.map((t) => String(this.o.yFormat(t)));
+    if (tickText.every((t) => /\.0+$/.test(t))) tickText = tickText.map((t) => t.replace(/\.0+$/, ''));
+    const axisW = Math.max(44, Math.min(this.w * 0.3, Math.max(0, ...tickText.map((t) => ctx.measureText(t).width)) + 12));
     const plotR = this.w - axisW;
     const X = (x) => left + ((x - xmin) / (xmax - xmin || 1)) * (plotR - left - 6);
     const Y = (y) => top + ((ymax - y) / (ymax - ymin)) * (bottom - top);
 
     ctx.strokeStyle = col.grid; ctx.lineWidth = 1; ctx.fillStyle = col.text; ctx.font = '11px system-ui'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    const ticks = niceTicks(ymin, ymax, Math.max(3, Math.floor(this.h / 60)));
     ctx.beginPath();
     for (const t of ticks) { const yy = Math.round(Y(t)) + 0.5; ctx.moveTo(left, yy); ctx.lineTo(plotR, yy); }
     ctx.stroke();
-    for (const t of ticks) ctx.fillText(this.o.yFormat(t), plotR + 6, Y(t));
+    ticks.forEach((t, i) => ctx.fillText(tickText[i], plotR + 6, Y(t)));
     if (this.o.zeroLine !== null) {
       ctx.strokeStyle = col.text; ctx.globalAlpha = 0.5; ctx.beginPath();
       ctx.moveTo(left, Math.round(Y(this.o.zeroLine)) + 0.5); ctx.lineTo(plotR, Math.round(Y(this.o.zeroLine)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1;
